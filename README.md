@@ -4,7 +4,7 @@ Milano için geliştirilmiş, yapay zekâ destekli konaklama ve rezervasyon plat
 
 M&Y Akademi 12. Dönem Bootcamp, 3. proje çalışmasıdır.
 
-![Ana sayfa](screenshots/01-ana-sayfa.png)
+![Ana sayfa](MYAcademy_AirbnbProject/docs/screenshots/01-ana-sayfa.png)
 
 ## İçindekiler
 
@@ -57,8 +57,8 @@ M&Y Akademi 12. Dönem Bootcamp, 3. proje çalışmasıdır.
 1. Repoyu indirin ve proje klasörüne girin:
 
    ```bash
-   git clone <repo-adresi>
-   cd <repo-klasörü>/MYAcademy_AirbnbProject
+   git clone https://github.com/EmreKaya34/Stayora.git
+   cd Stayora/MYAcademy_AirbnbProject
    ```
 
 2. Yapay zekâ özellikleri için [Google AI Studio](https://aistudio.google.com) üzerinden ücretsiz bir API anahtarı alıp User Secrets'a ekleyin:
@@ -176,38 +176,38 @@ Arayüz ve yönetim paneli Türkçe, İngilizce ve İtalyanca kullanılabilir. D
 
 | Öne çıkan konaklamalar | Listeleme ve filtreler |
 |---|---|
-| ![Öne çıkan konaklamalar](screenshots/02-bolgeler-ve-one-cikanlar.png) | ![Listeleme ve filtreler](screenshots/03-listeleme-filtreler.png) |
+| ![Öne çıkan konaklamalar](MYAcademy_AirbnbProject/docs/screenshots/02-bolgeler-ve-one-cikanlar.png) | ![Listeleme ve filtreler](MYAcademy_AirbnbProject/docs/screenshots/03-listeleme-filtreler.png) |
 
 | Harita | Konaklama detayı |
 |---|---|
-| ![Harita](screenshots/04-listeleme-harita.png) | ![Konaklama detayı](screenshots/05-konaklama-detay.png) |
+| ![Harita](MYAcademy_AirbnbProject/docs/screenshots/04-listeleme-harita.png) | ![Konaklama detayı](MYAcademy_AirbnbProject/docs/screenshots/05-konaklama-detay.png) |
 
 | Konaklama asistanı | İtalyanca arayüz |
 |---|---|
-| ![Konaklama asistanı](screenshots/06-ai-konaklama-asistani.png) | ![İtalyanca arayüz](screenshots/17-italyanca-ana-sayfa.png) |
+| ![Konaklama asistanı](MYAcademy_AirbnbProject/docs/screenshots/06-ai-konaklama-asistani.png) | ![İtalyanca arayüz](MYAcademy_AirbnbProject/docs/screenshots/17-italyanca-ana-sayfa.png) |
 
 **Mobil görünüm**
 
-<img src="screenshots/07-mobil-gorunum.png" alt="Mobil görünüm" width="280">
+<img src="MYAcademy_AirbnbProject/docs/screenshots/07-mobil-gorunum.png" alt="Mobil görünüm" width="280">
 
 ### Yönetim paneli
 
 | Giriş | Dashboard |
 |---|---|
-| ![Giriş](screenshots/08-admin-giris.png) | ![Dashboard](screenshots/09-dashboard.png) |
+| ![Giriş](MYAcademy_AirbnbProject/docs/screenshots/08-admin-giris.png) | ![Dashboard](MYAcademy_AirbnbProject/docs/screenshots/09-dashboard.png) |
 
 | Rezervasyon listesi | Takvim |
 |---|---|
-| ![Rezervasyon listesi](screenshots/10-rezervasyon-listesi.png) | ![Takvim](screenshots/11-takvim.png) |
+| ![Rezervasyon listesi](MYAcademy_AirbnbProject/docs/screenshots/10-rezervasyon-listesi.png) | ![Takvim](MYAcademy_AirbnbProject/docs/screenshots/11-takvim.png) |
 
 | Konaklama yönetimi | Bölge yönetimi |
 |---|---|
-| ![Konaklama yönetimi](screenshots/12-konaklama-yonetimi.png) | ![Bölge yönetimi](screenshots/13-bolge-yonetimi.png) |
+| ![Konaklama yönetimi](MYAcademy_AirbnbProject/docs/screenshots/12-konaklama-yonetimi.png) | ![Bölge yönetimi](MYAcademy_AirbnbProject/docs/screenshots/13-bolge-yonetimi.png) |
 
 | Müşteriler | Yorum analizi |
 |---|---|
-| ![Müşteriler](screenshots/14-musteriler.png) | ![Yorum analizi](screenshots/15-ai-yorum-analizi.png) |
+| ![Müşteriler](MYAcademy_AirbnbProject/docs/screenshots/14-musteriler.png) | ![Yorum analizi](MYAcademy_AirbnbProject/docs/screenshots/15-ai-yorum-analizi.png) |
 
 | İngilizce dashboard |
 |---|
-| ![İngilizce dashboard](screenshots/16-ingilizce-dashboard.png) |
+| ![İngilizce dashboard](MYAcademy_AirbnbProject/docs/screenshots/16-ingilizce-dashboard.png) |
