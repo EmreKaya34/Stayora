@@ -1,0 +1,203 @@
+@using MYAcademy_AirbnbProject.Dtos.AdminDtos
+@model LoginAdminDto
+@{
+    Layout = null;
+    var successMessage = TempData["Success"] as string;
+}
+<!DOCTYPE html>
+<html lang="@System.Globalization.CultureInfo.CurrentUICulture.TwoLetterISOLanguageName">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <meta name="robots" content="noindex, nofollow">
+    <title>@L["Yönetici Girişi"] — Stayora Admin</title>
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@@400;500;600&family=Manrope:wght@@600;700;800&display=swap" rel="stylesheet">
+    <style>
+        :root {
+            --bg: #F4F6F8;
+            --card: #FFFFFF;
+            --text: #1F2933;
+            --muted: #6B7280;
+            --line: #E5E7EB;
+            --accent: #C68A2D;
+            --accent-dark: #A87322;
+            --navy: #243241;
+            --danger-bg: #FCECEB;
+            --danger-tx: #B33A36;
+            --success-bg: #E8F6EF;
+            --success-tx: #16774D;
+            --font-head: "Manrope", system-ui, -apple-system, "Segoe UI", sans-serif;
+            --font-body: "Inter", system-ui, -apple-system, "Segoe UI", sans-serif;
+        }
+
+        * { box-sizing: border-box }
+        html, body { height: 100% }
+        body { margin: 0; font-family: var(--font-body); color: var(--text); background: var(--bg); display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1.1fr) }
+
+        .lg-side { background: var(--navy); color: #fff; padding: 48px; display: flex; flex-direction: column; justify-content: space-between; position: relative; overflow: hidden }
+        .lg-side::after { content: ""; position: absolute; inset: auto -120px -160px auto; width: 420px; height: 420px; border-radius: 50%; background: radial-gradient(circle, rgba(198,138,45,.35), transparent 70%) }
+        .lg-brand { display: flex; align-items: center; gap: 12px; position: relative; z-index: 1 }
+        .lg-brand svg { width: 40px; height: 40px }
+        .lg-brand b { font-family: var(--font-head); font-size: 18px; font-weight: 800 }
+        .lg-brand b em { font-style: normal; color: #E9B96A }
+        .lg-brand span { display: block; font-size: 12.5px; color: rgba(255,255,255,.6) }
+        .lg-pitch { position: relative; z-index: 1; max-width: 420px }
+        .lg-pitch h2 { font-family: var(--font-head); font-size: 30px; line-height: 1.2; margin: 0 0 12px }
+        .lg-pitch p { margin: 0; color: rgba(255,255,255,.72); line-height: 1.6; font-size: 14.5px }
+        .lg-list { list-style: none; padding: 0; margin: 22px 0 0; display: grid; gap: 10px; font-size: 14px; color: rgba(255,255,255,.85) }
+        .lg-list li { display: flex; gap: 10px; align-items: center }
+        .lg-list svg { width: 18px; height: 18px; color: #E9B96A; flex: none }
+        .lg-foot { position: relative; z-index: 1; font-size: 12.5px; color: rgba(255,255,255,.5) }
+
+        .lg-main { display: grid; place-items: center; padding: 32px 24px }
+        .lg-card { width: 100%; max-width: 400px }
+        .lg-card h1 { font-family: var(--font-head); font-size: 26px; margin: 0 0 6px }
+        .lg-card > p { margin: 0 0 26px; color: var(--muted); font-size: 14px }
+
+        .lg-alert { display: flex; gap: 10px; align-items: flex-start; padding: 11px 14px; border-radius: 10px; font-size: 13.5px; line-height: 1.45; margin-bottom: 18px }
+        .lg-alert.is-error { background: var(--danger-bg); color: var(--danger-tx) }
+        .lg-alert.is-success { background: var(--success-bg); color: var(--success-tx) }
+        .lg-alert svg { width: 18px; height: 18px; flex: none; margin-top: 1px }
+        .lg-alert ul { margin: 0; padding: 0; list-style: none }
+        .validation-summary-valid { display: none }
+
+        .lg-field { display: grid; gap: 6px; margin-bottom: 16px }
+        .lg-field label { font-size: 13.5px; font-weight: 600 }
+        .lg-input-wrap { position: relative }
+        .lg-input { width: 100%; height: 46px; padding: 0 14px; border: 1px solid var(--line); border-radius: 10px; font: inherit; font-size: 14.5px; background: #fff; color: var(--text) }
+        .lg-input:focus { outline: none; border-color: var(--accent-dark); box-shadow: 0 0 0 3px rgba(198,138,45,.18) }
+        .lg-input.input-validation-error { border-color: var(--danger-tx) }
+        .lg-input.has-toggle { padding-right: 46px }
+        .lg-toggle { position: absolute; right: 6px; top: 6px; width: 34px; height: 34px; border: 0; border-radius: 8px; background: transparent; color: var(--muted); cursor: pointer; display: grid; place-items: center }
+        .lg-toggle:hover { background: #F1F3F6; color: var(--text) }
+        .lg-toggle svg { width: 18px; height: 18px }
+        .lg-err { font-size: 12.5px; color: var(--danger-tx) }
+        .lg-err:empty { display: none }
+
+        .lg-row { display: flex; align-items: center; justify-content: space-between; margin: 4px 0 22px; font-size: 13.5px }
+        .lg-check { display: inline-flex; align-items: center; gap: 8px; cursor: pointer }
+        .lg-check input { width: 16px; height: 16px; accent-color: var(--accent-dark) }
+        .lg-caps { font-size: 12.5px; color: var(--danger-tx) }
+
+        .lg-btn { width: 100%; height: 46px; border: 0; border-radius: 10px; background: var(--accent); color: #fff; font: inherit; font-size: 15px; font-weight: 600; cursor: pointer; display: inline-flex; align-items: center; justify-content: center; gap: 8px }
+        .lg-btn:hover { background: var(--accent-dark) }
+        .lg-btn:focus-visible { outline: 3px solid rgba(198,138,45,.35); outline-offset: 2px }
+        .lg-btn svg { width: 18px; height: 18px }
+        .lg-back { display: block; text-align: center; margin-top: 18px; font-size: 13.5px; color: var(--muted); text-decoration: none }
+        .lg-back:hover { color: var(--text) }
+
+        .lg-main { position: relative }
+        .lg-lang { position: absolute; top: 24px; right: 24px; display: flex; gap: 2px; padding: 3px; border: 1px solid var(--line); border-radius: 999px; background: #fff }
+        .lg-lang .lang-link { font-size: 12px; font-weight: 600; color: var(--muted); padding: 4px 10px; border-radius: 999px; text-decoration: none }
+        .lg-lang .lang-link.is-active { background: var(--navy); color: #fff }
+
+        @@media (max-width: 900px) {
+            body { grid-template-columns: 1fr }
+            .lg-side { display: none }
+        }
+    </style>
+</head>
+<body>
+    <aside class="lg-side">
+        <div class="lg-brand">
+            <svg viewBox="0 0 34 34" fill="none" aria-hidden="true">
+                <rect width="34" height="34" rx="8" fill="#F4F1EA" />
+                <path d="M9 18V12.5L13.5 8.5L18 12.5V18" stroke="#A66A2C" stroke-width="2" stroke-linejoin="round" />
+                <path d="M18 18V10.5L21.5 7.5L25 10.5V18" stroke="#16202A" stroke-width="2" stroke-linejoin="round" />
+                <path d="M7 22.5C9.5 21 11.5 21 14 22.5C16.5 24 18.5 24 21 22.5C23.5 21 25.5 21 27 22" stroke="#234A67" stroke-width="2" stroke-linecap="round" />
+                <path d="M7 27C9.5 25.5 11.5 25.5 14 27C16.5 28.5 18.5 28.5 21 27C23.5 25.5 25.5 25.5 27 26.5" stroke="#234A67" stroke-width="2" stroke-linecap="round" opacity=".55" />
+            </svg>
+            <div><b>Stayora <em>Admin</em></b><span>@L["Milano konaklama yönetimi"]</span></div>
+        </div>
+
+        <div class="lg-pitch">
+            <h2>@L["Rezervasyonlar, doluluk ve yorumlar tek panelde."]</h2>
+            <p>@L["Konaklamaları, müşterileri ve değerlendirmeleri yönetmek için yönetici hesabınızla giriş yapın."]</p>
+            <ul class="lg-list">
+                <li><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M5 12.5l4.5 4.5L19 7.5" /></svg>@L["Çakışma ve kapasite kontrollü rezervasyon"]</li>
+                <li><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M5 12.5l4.5 4.5L19 7.5" /></svg>@L["Takvim ve önümüzdeki 7 günün girişleri"]</li>
+                <li><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M5 12.5l4.5 4.5L19 7.5" /></svg>@L["Gelir, doluluk ve puan istatistikleri"]</li>
+            </ul>
+        </div>
+
+        <div class="lg-foot">© @DateTime.Today.Year Stayora · @L["Yalnızca yetkili yöneticiler içindir."]</div>
+    </aside>
+
+    <main class="lg-main">
+        <nav class="lg-lang" aria-label="@L["Dil seçimi"]"><partial name="_LanguageLinks" /></nav>
+        <div class="lg-card">
+            <h1>@L["Yönetici Girişi"]</h1>
+            <p>@L["Devam etmek için kullanıcı adınızı ve şifrenizi girin."]</p>
+
+            @if (!string.IsNullOrEmpty(successMessage))
+            {
+                <div class="lg-alert is-success" role="status">
+                    <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M5 12.5l4.5 4.5L19 7.5" /></svg>
+                    <span>@successMessage</span>
+                </div>
+            }
+
+            @if (!ViewData.ModelState.IsValid && ViewData.ModelState[string.Empty]?.Errors.Count > 0)
+            {
+                <div class="lg-alert is-error" role="alert">
+                    <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="8.5" /><path d="M12 8v4.5M12 15.5h.01" /></svg>
+                    <div asp-validation-summary="ModelOnly"></div>
+                </div>
+            }
+
+            <form asp-action="Login" method="post" novalidate>
+                <input type="hidden" asp-for="ReturnUrl" />
+
+                <div class="lg-field">
+                    <label asp-for="Username">@L["Kullanıcı adı"]</label>
+                    <input asp-for="Username" class="lg-input" autocomplete="username" autofocus spellcheck="false" />
+                    <span asp-validation-for="Username" class="lg-err"></span>
+                </div>
+
+                <div class="lg-field">
+                    <label asp-for="Password">@L["Şifre"]</label>
+                    <div class="lg-input-wrap">
+                        <input asp-for="Password" class="lg-input has-toggle" autocomplete="current-password" />
+                        <button type="button" class="lg-toggle" id="pwToggle" aria-label="@L["Şifreyi göster"]" aria-pressed="false">
+                            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M2.5 12S6 5.5 12 5.5 21.5 12 21.5 12 18 18.5 12 18.5 2.5 12 2.5 12z" /><circle cx="12" cy="12" r="2.8" /></svg>
+                        </button>
+                    </div>
+                    <span asp-validation-for="Password" class="lg-err"></span>
+                    <span class="lg-caps" id="capsWarn" hidden>@L["Caps Lock açık."]</span>
+                </div>
+
+                <div class="lg-row">
+                    <label class="lg-check"><input asp-for="RememberMe" type="checkbox" /> @L["Beni hatırla (7 gün)"]</label>
+                </div>
+
+                <button type="submit" class="lg-btn">
+                    <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M9.5 4H6a2 2 0 00-2 2v12a2 2 0 002 2h3.5M14 16.5l4.5-4.5L14 7.5M18.5 12H9" /></svg>
+                    @L["Giriş Yap"]
+                </button>
+            </form>
+
+            <a class="lg-back" asp-controller="Home" asp-action="Index">← @L["Siteye dön"]</a>
+        </div>
+    </main>
+
+    <script>
+        (() => {
+            "use strict";
+            const pw = document.getElementById("Password");
+            const toggle = document.getElementById("pwToggle");
+            const labels = @Json.Serialize(new { show = L["Şifreyi göster"].Value, hide = L["Şifreyi gizle"].Value });
+            toggle.addEventListener("click", () => {
+                const show = pw.type === "password";
+                pw.type = show ? "text" : "password";
+                toggle.setAttribute("aria-pressed", String(show));
+                toggle.setAttribute("aria-label", show ? labels.hide : labels.show);
+                pw.focus();
+            });
+            const caps = document.getElementById("capsWarn");
+            ["keydown", "keyup"].forEach(t => pw.addEventListener(t, e => { caps.hidden = !(e.getModifierState && e.getModifierState("CapsLock")); }));
+        })();
+    </script>
+</body>
+</html>

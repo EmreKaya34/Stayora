@@ -1,0 +1,27 @@
+﻿﻿@{
+Layout = null;
+}
+
+<!DOCTYPE html>
+<html lang="@System.Globalization.CultureInfo.CurrentUICulture.TwoLetterISOLanguageName">
+@await Component.InvokeAsync("_AdminLayoutStyleComponentPartial")
+<body>
+
+    <div class="app">
+
+        @await Component.InvokeAsync("_AdminLayoutSideBarComponentPartial")
+
+        <div class="backdrop" id="sbBackdrop"></div>
+        <div class="main">
+
+            @await Component.InvokeAsync("_AdminLayoutNavbarComponentPartial")
+
+            <main class="content" id="content">
+                @RenderBody()
+            </main>
+        </div>
+    </div>
+
+    @await Component.InvokeAsync("_AdminLayoutScriptComponentPartial")
+</body>
+</html>

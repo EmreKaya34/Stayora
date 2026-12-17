@@ -1,0 +1,45 @@
+﻿@{
+    var pendingCount = (int)(ViewBag.PendingCount ?? 0);
+    var adminName = User.Identity?.Name ?? "Yönetici";
+    var initials = string.Concat(adminName.Split(' ', StringSplitOptions.RemoveEmptyEntries).Take(2).Select(x => char.ToUpper(x[0])));
+}
+<header class="topbar">
+    <div class="tb-left">
+        <button type="button" class="icon-btn" id="sbToggle" aria-label="@L["Menüyü daralt"]" aria-controls="sidebar" aria-expanded="true">
+            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"><rect x="3.5" y="4.5" width="17" height="15" rx="2" /><path d="M9.5 4.5v15" /></svg>
+        </button>
+        <!-- Razor: ViewData["Breadcrumb"] ile doldurulabilir -->
+        <nav class="breadcrumb" aria-label="@L["Sayfa konumu"]">
+            <ol>
+                <li><span>@L["Yönetim Paneli"]</span></li>
+                <li><span aria-current="page">@L[(string)(ViewData["Title"] ?? "Dashboard")]</span></li>
+            </ol>
+        </nav>
+    </div>
+    <div class="tb-right">
+        <label class="tb-search">
+            <span class="sr-only">@L["Sayfada ara"]</span>
+            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"><circle cx="11" cy="11" r="6.5" /><path d="M20 20l-4.2-4.2" /></svg>
+            <input type="search" class="input" id="topSearch" placeholder="@L["Hızlı ara…"]" autocomplete="off">
+            <kbd>/</kbd>
+        </label>
+        <button type="button" class="icon-btn" id="notifBtn" data-pending="@pendingCount" aria-label="@L["Bildirimler ({0} bekleyen rezervasyon)", pendingCount]">
+            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M6 9.5a6 6 0 1112 0c0 4.5 1.8 6 1.8 6H4.2S6 14 6 9.5zM10 19a2.2 2.2 0 004 0" /></svg>
+            <span class="dot" id="notifDot" hidden="@(pendingCount == 0)">@pendingCount</span>
+        </button>
+        <span class="tb-sep" aria-hidden="true"></span>
+        <nav class="tb-lang" aria-label="@L["Dil seçimi"]"><partial name="_LanguageLinks" /></nav>
+        <span class="tb-sep" aria-hidden="true"></span>
+        <button type="button" class="tb-user" data-soon title="@L["Hesap ayarları"]" aria-label="@adminName">
+            <span class="avatar" aria-hidden="true">@initials</span>
+            <span class="tb-user-text"><b>@adminName</b><small>@L["Sistem Yöneticisi"]</small></span>
+        </button>
+    </div>
+</header>
+
+<style>
+    .tb-lang { display: flex; gap: 2px; padding: 3px; border: 1px solid var(--line); border-radius: 999px; background: #fff }
+    .tb-lang .lang-link { font-size: 12px; font-weight: 600; color: var(--muted); padding: 4px 9px; border-radius: 999px; text-decoration: none }
+    .tb-lang .lang-link:hover { color: var(--text) }
+    .tb-lang .lang-link.is-active { background: var(--navy); color: #fff }
+</style>

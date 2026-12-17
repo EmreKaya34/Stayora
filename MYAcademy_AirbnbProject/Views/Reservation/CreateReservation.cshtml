@@ -1,0 +1,45 @@
+﻿@using MYAcademy_AirbnbProject.Dtos.ReservationDtos
+@model CreateReservationDto
+@{
+    ViewData["Title"] = "Yeni Rezervasyon";
+    Layout = "~/Views/AdminLayout/Index.cshtml";
+}
+
+<partial name="_AdminFormStyles" />
+
+<section class="page-head">
+    <div>
+        <h1>@L["Yeni Rezervasyon"]</h1>
+        <p>@L["Tarih, kapasite ve çakışma kontrolleri kayıttan önce yapılır; tutar gece sayısına göre hesaplanır."]</p>
+    </div>
+    <div class="page-actions">
+        <a class="cc-cancel" asp-action="ReservationList">@L["← Rezervasyon Listesi"]</a>
+    </div>
+</section>
+
+<div class="cc-grid">
+    <form class="card" id="reservationForm" asp-action="CreateReservation" method="post" aria-labelledby="reservationFormTitle">
+        <div class="card-head" style="padding-bottom:16px;border-bottom:1px solid var(--line)">
+            <h2 id="reservationFormTitle">@L["Rezervasyon Bilgileri"]</h2>
+            <span class="meta"><span style="color:var(--danger)">*</span> @L["zorunlu alan"]</span>
+        </div>
+
+        <div class="cc-body">
+            <partial name="_ReservationFormFields" model="Model" />
+        </div>
+
+        <div class="cc-foot">
+            <div class="cc-foot-actions">
+                <a class="cc-cancel" asp-action="ReservationList">@L["Vazgeç"]</a>
+                <button type="submit" class="btn btn-accent">
+                    <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round"><path d="M12 5v14M5 12h14" /></svg>
+                    @L["Rezervasyonu Kaydet"]
+                </button>
+            </div>
+        </div>
+    </form>
+
+    <aside class="cc-preview" aria-label="@L["Rezervasyon özeti"]">
+        <partial name="_ReservationSummary" />
+    </aside>
+</div>

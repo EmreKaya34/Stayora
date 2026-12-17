@@ -1,0 +1,93 @@
+<style>
+    /* =====================================================================
+       [CSS] Admin formları ortak stilleri (Bölge, Olanak, ...)
+       Form view'larına partial etiketiyle eklenir (adı: _AdminFormStyles). .card, .btn, .badge layout'tan gelir.
+       DİKKAT: Bu dosyaya partial etiketi yazmayın; Razor yorum içindekini de çalıştırır ve sayfa kendini sonsuz çağırır.
+       ===================================================================== */
+    .cc-grid { display: grid; grid-template-columns: minmax(0,1fr) 340px; gap: 20px; align-items: start }
+    .cc-body { padding: 20px; display: grid; gap: 18px }
+    .cc-row { display: grid; grid-template-columns: 1fr 1fr; gap: 16px }
+    .cc-field { display: grid; gap: 6px; min-width: 0 }
+    .cc-field label { font-size: 13.5px; font-weight: 600; color: var(--text) }
+    .cc-field label .req { color: var(--danger); margin-left: 2px }
+    .cc-input { width: 100%; height: 42px; padding: 0 12px; border: 1px solid var(--line); border-radius: var(--radius-s); background: #fff; font: inherit; font-size: 14px; color: var(--text); transition: border-color .15s, box-shadow .15s, background .15s }
+    textarea.cc-input { height: auto; min-height: 110px; padding: 10px 12px; resize: vertical; line-height: 1.5 }
+    .cc-input:focus { outline: none; border-color: var(--accent-dark); box-shadow: 0 0 0 3px var(--accent-soft) }
+    .cc-input.is-changed { background: #FFFBEB; border-color: #F2D98B }
+    .cc-input.input-validation-error { border-color: var(--danger) }
+    .cc-hint { display: flex; justify-content: space-between; gap: 12px; font-size: 12.5px; color: var(--muted) }
+    .cc-err { font-size: 12.5px; color: var(--danger-tx) }
+    .cc-err:empty { display: none }
+    .cc-err ul { margin: 0; padding-left: 18px }
+
+    .cc-switch { display: flex; align-items: center; justify-content: space-between; gap: 16px; padding: 14px 16px; border: 1px solid var(--line); border-radius: var(--radius-s); background: #FAFBFC; cursor: pointer }
+    .cc-switch b { display: block; font-size: 14px; font-weight: 600 }
+    .cc-switch small { display: block; font-size: 12.5px; color: var(--muted); margin-top: 2px }
+    .cc-switch input { appearance: none; -webkit-appearance: none; flex: none; width: 44px; height: 24px; border-radius: 999px; background: #D5D9E0; position: relative; cursor: pointer; transition: background .2s; margin: 0 }
+    .cc-switch input::after { content: ""; position: absolute; top: 3px; left: 3px; width: 18px; height: 18px; border-radius: 50%; background: #fff; box-shadow: 0 1px 3px rgba(0,0,0,.2); transition: transform .2s }
+    .cc-switch input:checked { background: var(--accent-dark) }
+    .cc-switch input:checked::after { transform: translateX(20px) }
+    .cc-switch input:focus-visible { outline: 2px solid var(--accent-dark); outline-offset: 2px }
+
+    .cc-foot { display: flex; align-items: center; gap: 10px; padding: 14px 20px; border-top: 1px solid var(--line) }
+    .cc-dirty { display: none; align-items: center; gap: 6px; font-size: 13px; color: #92600A; margin-right: auto }
+    .cc-dirty::before { content: ""; width: 8px; height: 8px; border-radius: 50%; background: #E5A50A }
+    form.is-dirty .cc-dirty { display: inline-flex }
+    .cc-foot-actions { display: flex; gap: 10px; margin-left: auto }
+    .cc-cancel { display: inline-flex; align-items: center; gap: 6px; height: 40px; padding: 0 16px; border-radius: var(--radius-s); border: 1px solid var(--line); background: #fff; font: inherit; font-weight: 600; font-size: 14px; color: var(--text); cursor: pointer }
+    .cc-cancel:hover { border-color: #C9CED6; background: #FAFBFC }
+    .cc-cancel[disabled] { opacity: .45; cursor: default; pointer-events: none }
+    .cc-cancel svg { width: 16px; height: 16px }
+    .btn[disabled] { opacity: .5; cursor: default; pointer-events: none }
+
+    .cc-preview { position: sticky; top: 20px; display: grid; gap: 16px }
+    .cc-pv-label { font-size: 12px; font-weight: 600; letter-spacing: .04em; text-transform: uppercase; color: var(--muted); margin-bottom: 10px }
+    .cc-pv-card { overflow: hidden; padding: 0 }
+    .cc-pv-img { position: relative; aspect-ratio: 4/3; background: #F1F3F6; display: grid; place-items: center; color: #A0A7B2 }
+    .cc-pv-img img { position: absolute; inset: 0; width: 100%; height: 100%; object-fit: cover; display: none }
+    .cc-pv-img.has-img img { display: block }
+    .cc-pv-img.has-img .cc-pv-empty { display: none }
+    .cc-pv-empty { display: grid; justify-items: center; gap: 6px; font-size: 12.5px; text-align: center; padding: 0 20px }
+    .cc-pv-empty svg { width: 32px; height: 32px }
+    .cc-pv-badges { position: absolute; top: 12px; left: 12px; display: flex; gap: 6px }
+    .cc-pv-body { padding: 14px 16px 16px }
+    .cc-pv-body h3 { margin: 0; font-size: 16px; font-weight: 600 }
+    .cc-pv-meta { display: flex; align-items: center; gap: 5px; margin-top: 3px; font-size: 13px; color: var(--muted) }
+    .cc-pv-meta svg { width: 14px; height: 14px }
+    .cc-pv-desc { margin: 10px 0 0; font-size: 13.5px; line-height: 1.5; color: #4B5563; display: -webkit-box; -webkit-line-clamp: 3; -webkit-box-orient: vertical; overflow: hidden }
+    .is-placeholder { color: #A0A7B2 !important }
+
+    .cc-danger { padding: 16px; border: 1px solid #F2C4C2; border-radius: var(--radius-s); background: #fff }
+    .cc-danger b { display: block; font-size: 14px; font-weight: 600; color: var(--danger-tx) }
+    .cc-danger p { margin: 4px 0 12px; font-size: 12.5px; color: var(--muted); line-height: 1.5 }
+    .cc-del { display: inline-flex; align-items: center; justify-content: center; gap: 6px; width: 100%; height: 36px; border-radius: var(--radius-s); border: 1px solid #F2C4C2; background: #fff; font: inherit; font-size: 13.5px; font-weight: 600; color: var(--danger-tx); cursor: pointer; transition: background .15s, border-color .15s }
+    .cc-del:hover { background: var(--danger-bg); border-color: var(--danger) }
+    .cc-del svg { width: 16px; height: 16px }
+
+    /* İkon seçici (olanak formu) */
+    .cc-icons { display: grid; grid-template-columns: repeat(auto-fill,minmax(92px,1fr)); gap: 8px; border: 0; padding: 0; margin: 0; min-width: 0 }
+    .cc-icon { position: relative }
+    .cc-icon input { position: absolute; opacity: 0; pointer-events: none }
+    .cc-icon label { display: grid; justify-items: center; gap: 6px; padding: 12px 6px; border: 1px solid var(--line); border-radius: var(--radius-s); cursor: pointer; font-size: 12.5px; color: var(--muted); background: #fff; text-align: center; transition: border-color .15s, background .15s }
+    .cc-icon label svg { width: 22px; height: 22px; color: var(--text) }
+    .cc-icon label:hover { border-color: #C9CED6 }
+    .cc-icon input:checked + label { border-color: var(--accent-dark); background: var(--accent-soft); color: var(--accent-dark); font-weight: 600 }
+    .cc-icon input:focus-visible + label { outline: 2px solid var(--accent-dark); outline-offset: 2px }
+    .cc-pv-chip { display: flex; align-items: center; gap: 12px; padding: 16px }
+    .cc-pv-chip .am-icon { width: 46px; height: 46px; border-radius: 12px; display: grid; place-items: center; background: var(--accent-soft); color: var(--accent-dark); flex: none }
+    .cc-pv-chip .am-icon svg { width: 24px; height: 24px }
+    .cc-pv-chip b { display: block; font-size: 16px }
+
+    @@media (max-width:980px) {
+        .cc-grid { grid-template-columns: 1fr }
+        .cc-preview { position: static }
+    }
+
+    @@media (max-width:640px) {
+        .cc-row { grid-template-columns: 1fr }
+        .cc-body { padding: 16px 14px }
+        .cc-foot { flex-wrap: wrap; padding: 12px 14px }
+        .cc-foot-actions { width: 100% }
+        .cc-foot-actions > * { flex: 1; justify-content: center }
+    }
+</style>

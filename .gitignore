@@ -1,0 +1,13 @@
+[Bb]in/
+[Oo]bj/
+.vs/
+.vscode/
+.cr/
+.github/
+_yedek/
+*.user
+*.suo
+*.log
+TestResults/
+secrets.json
+appsettings.*.local.json

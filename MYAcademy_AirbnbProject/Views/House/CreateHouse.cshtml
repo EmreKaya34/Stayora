@@ -1,0 +1,56 @@
+﻿@using MYAcademy_AirbnbProject.Dtos.HouseDtos
+@model CreateHouseDto
+@{
+    ViewData["Title"] = "Yeni Konaklama";
+    Layout = "~/Views/AdminLayout/Index.cshtml";
+    if (Model != null && Model.GuestCapacity == 0 && Model.PricePerNight == 0)
+    {
+        Model.GuestCapacity = 2;
+        Model.BedroomCount = 1;
+        Model.BedCount = 1;
+        Model.BathroomCount = 1;
+        Model.SquareMeters = 50;
+        Model.Latitude = 45.4642;
+        Model.Longitude = 9.19;
+    }
+}
+
+<partial name="_AdminFormStyles" />
+
+<section class="page-head">
+    <div>
+        <h1>@L["Yeni Konaklama"]</h1>
+        <p>@L["Milano'da yeni bir konaklama ekleyin. Önizleme sağ tarafta anlık güncellenir."]</p>
+    </div>
+    <div class="page-actions">
+        <a class="cc-cancel" asp-action="HouseList">@L["← Konaklama Listesi"]</a>
+    </div>
+</section>
+
+<div class="cc-grid">
+    <form class="card" id="houseForm" asp-action="CreateHouse" method="post" aria-labelledby="houseFormTitle">
+        <div class="card-head" style="padding-bottom:16px;border-bottom:1px solid var(--line)">
+            <h2 id="houseFormTitle">@L["Konaklama Bilgileri"]</h2>
+            <span class="meta"><span style="color:var(--danger)">*</span> @L["zorunlu alan"]</span>
+        </div>
+
+        <div class="cc-body">
+            <div asp-validation-summary="ModelOnly" class="cc-err"></div>
+            <partial name="_HouseFormFields" model="Model" />
+        </div>
+
+        <div class="cc-foot">
+            <div class="cc-foot-actions">
+                <a class="cc-cancel" asp-action="HouseList">@L["Vazgeç"]</a>
+                <button type="submit" class="btn btn-accent">
+                    <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round"><path d="M12 5v14M5 12h14" /></svg>
+                    @L["Konaklamayı Oluştur"]
+                </button>
+            </div>
+        </div>
+    </form>
+
+    <aside class="cc-preview" aria-label="@L["Önizleme"]">
+        <partial name="_HousePreview" model="Model" />
+    </aside>
+</div>

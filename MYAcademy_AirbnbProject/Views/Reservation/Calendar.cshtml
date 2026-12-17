@@ -1,0 +1,843 @@
+﻿@using System.Globalization
+@using MYAcademy_AirbnbProject.Dtos.HouseDtos
+@using MYAcademy_AirbnbProject.Dtos.ReservationDtos
+@using MYAcademy_AirbnbProject.Entities
+@model List<ResultReservationWithDetailsDto>
+@{
+    ViewData["Title"] = "Takvim Görünümü";
+    Layout = "~/Views/AdminLayout/Index.cshtml";
+
+    var inv = CultureInfo.InvariantCulture;
+    var houses = ViewBag.Houses as List<ResultHouseWithDetailsDto> ?? new List<ResultHouseWithDetailsDto>();
+
+    var listings = houses.Select(h => new
+    {
+        propertyId = h.HouseId,
+        propertyName = h.Title,
+        district = h.DistrictName,
+        nightlyPrice = h.PricePerNight
+    });
+
+    var reservations = (Model ?? new List<ResultReservationWithDetailsDto>())
+        .Where(r => houses.Any(h => h.HouseId == r.HouseId))
+        .Select(r => new
+        {
+            reservationId = r.ReservationId,
+            code = "#" + (r.ReservationId.Length > 6 ? r.ReservationId[^6..] : r.ReservationId).ToUpperInvariant(),
+            guestName = r.CustomerName,
+            appUserId = r.AppUserId,
+            propertyId = r.HouseId,
+            propertyName = r.HouseTitle,
+            district = r.DistrictName,
+            checkInDate = r.CheckInDate.ToString("yyyy-MM-dd", inv),
+            checkOutDate = r.CheckOutDate.ToString("yyyy-MM-dd", inv),
+            guestCount = r.GuestCount,
+            totalPrice = r.TotalPrice,
+            reservationStatus = ReservationStatuses.Label(r.Status),
+            paymentStatus = PaymentStatuses.Label(r.PaymentStatus)
+        });
+}
+
+<style>
+    :root{
+      --sb-bg:#243241;
+      --sb-active:#2F4254;
+      --sb-hover:#2A3A4B;
+      --sb-text:rgba(255,255,255,.74);
+      --sb-muted:rgba(255,255,255,.42);
+      --sb-line:rgba(255,255,255,.08);
+    
+      --bg:#F4F6F8;
+      --card:#FFFFFF;
+      --text:#1F2933;
+      --muted:#6B7280;
+      --line:#E5E7EB;
+      --line-soft:#EEF0F3;
+      --accent:#C68A2D;
+      --accent-dark:#A87322;
+      --accent-soft:#FBF3E6;
+      --navy:#2F4254;
+    
+      --success:#1F9D67;  --success-bg:#E8F6EF;  --success-tx:#16774D;
+      --warning:#E2A93B;  --warning-bg:#FDF4E2;  --warning-tx:#94661A;
+      --danger:#D9534F;   --danger-bg:#FCECEB;   --danger-tx:#B33A36;
+      --neutral-bg:#EBEFF3; --neutral-tx:#3C4F61;
+      --info-bg:#EAF1F8;  --info-tx:#2D5B85;
+    
+      --font-head:"Manrope",system-ui,-apple-system,"Segoe UI",sans-serif;
+      --font-body:"Inter",system-ui,-apple-system,"Segoe UI",sans-serif;
+    
+      --sb-w:264px;
+      --sb-w-collapsed:76px;
+      --top-h:64px;
+      --radius-s:6px;
+      --radius:10px;
+      --shadow-sm:0 1px 2px rgba(17,24,39,.04);
+      --shadow:0 1px 2px rgba(17,24,39,.04),0 6px 16px rgba(17,24,39,.06);
+      --shadow-lg:0 4px 8px rgba(17,24,39,.06),0 20px 48px rgba(17,24,39,.16);
+    }
+    .f-search{position:relative;flex:1 1 220px;max-width:340px}
+    .f-field .select{width:150px}
+    .dialog.is-wide{width:min(680px,100%)}
+    .ic-in{background:var(--success-bg);color:var(--success-tx)}
+    .ic-out{background:var(--danger-bg);color:var(--danger-tx)}
+    .ic-stay{background:var(--info-bg);color:var(--info-tx)}
+    .ic-occ{background:var(--accent-soft);color:var(--accent-dark)}
+    .occ-bar{height:6px;border-radius:999px;background:#EEF0F3;overflow:hidden;margin-top:10px}
+    .occ-bar i{display:block;height:100%;border-radius:inherit;background:var(--accent);transition:width .4s ease}
+    .st-ok{background:var(--navy);color:#fff}
+    .st-wait{background:repeating-linear-gradient(135deg,#FDF4E2 0 6px,#F9E7C2 6px 12px);color:var(--warning-tx);box-shadow:inset 0 0 0 1px #EBCB8F}
+    .st-done{background:#E3E7EC;color:var(--neutral-tx)}
+    .st-cancel{background:var(--danger-bg);color:var(--danger-tx);text-decoration:line-through;box-shadow:inset 0 0 0 1px #F2C4C2}
+    .cal-layout{display:grid;grid-template-columns:minmax(0,1fr) 320px;gap:16px;align-items:start}
+    .toolbar{display:flex;align-items:center;gap:12px;padding:16px 20px;flex-wrap:wrap}
+    .month-nav{display:flex;align-items:center;gap:6px}
+    .month-nav h2{font-size:19px;font-weight:800;min-width:150px;margin:0 6px}
+    .nav-btn{width:36px;height:36px;border:1px solid var(--line);border-radius:var(--radius-s);display:grid;place-items:center;background:#fff;color:#4B5563;transition:border-color .15s,background .15s}
+    .nav-btn:hover{border-color:#C9CED6;background:#FAFBFC;color:var(--text)}
+    .nav-btn svg{width:17px;height:17px}
+    .btn-sm{height:36px;padding:0 12px;font-size:13.5px}
+    .toolbar .spacer{margin-left:auto}
+    .seg-ctl{display:inline-flex;padding:3px;background:#F1F3F5;border-radius:8px;gap:2px}
+    .seg-ctl button{display:inline-flex;align-items:center;gap:6px;height:32px;padding:0 12px;border-radius:6px;font-size:13.5px;font-weight:500;color:var(--muted);white-space:nowrap}
+    .seg-ctl button svg{width:16px;height:16px}
+    .seg-ctl button[aria-pressed="true"]{background:#fff;color:var(--text);font-weight:600;box-shadow:0 1px 2px rgba(17,24,39,.08)}
+    .filters{border-top:1px solid var(--line)}
+    .f-field .select{width:170px}
+    .f-field.f-prop .select{width:230px}
+    .f-toggle{display:flex;align-items:center;gap:10px;height:40px;font-size:13.5px;color:#374151;white-space:nowrap}
+    .switch{position:relative;width:38px;height:22px;flex:none}
+    .switch input{position:absolute;inset:0;opacity:0;margin:0;cursor:pointer;z-index:1}
+    .switch span{position:absolute;inset:0;border-radius:999px;background:#D1D5DB;transition:background .15s}
+    .switch span::after{content:"";position:absolute;top:3px;left:3px;width:16px;height:16px;border-radius:50%;background:#fff;box-shadow:0 1px 2px rgba(0,0,0,.2);transition:transform .15s}
+    .switch input:checked + span{background:var(--accent)}
+    .switch input:checked + span::after{transform:translateX(16px)}
+    .switch input:focus-visible + span{outline:2px solid var(--accent);outline-offset:2px}
+    .legend{display:flex;flex-wrap:wrap;align-items:center;gap:16px;padding:10px 20px;border-top:1px solid var(--line);font-size:12.5px;color:var(--muted)}
+    .legend span{display:inline-flex;align-items:center;gap:6px}
+    .legend i{width:22px;height:10px;border-radius:3px;display:inline-block}
+    .legend .hint{margin-left:auto}
+    .mgrid{border-top:1px solid var(--line)}
+    .mg-head{display:grid;grid-template-columns:repeat(7,1fr);border-bottom:1px solid var(--line);background:#FAFBFC}
+    .mg-head span{padding:9px 10px;font-size:12px;font-weight:600;color:var(--muted);text-transform:uppercase;letter-spacing:.05em}
+    .week{position:relative;border-bottom:1px solid var(--line-soft)}
+    .week:last-child{border-bottom:0}
+    .days{display:grid;grid-template-columns:repeat(7,1fr)}
+    .day{position:relative;height:122px;padding:6px 8px;text-align:left;border-right:1px solid var(--line-soft);display:flex;flex-direction:column;align-items:stretch;transition:background .12s;min-width:0}
+    .day:last-child{border-right:0}
+    .day.is-weekend{background:#FCFCFD}
+    .day:hover{background:#F7F8FA}
+    .day.is-out{background:#FAFBFC}
+    .day.is-out .dnum{color:#B4BAC3}
+    .day-top{display:flex;align-items:center;justify-content:space-between;gap:4px}
+    .dnum{font-family:var(--font-head);font-weight:700;font-size:13.5px;width:26px;height:26px;display:grid;place-items:center;border-radius:50%;flex:none}
+    .day.is-today .dnum{background:var(--accent);color:#fff}
+    .dflow{display:flex;gap:6px;font-size:11.5px;font-weight:700;font-variant-numeric:tabular-nums}
+    .dflow .in{color:var(--success-tx)}
+    .dflow .out{color:var(--danger-tx)}
+    .dmore{margin-top:auto;font-size:12px;font-weight:600;color:var(--accent-dark);padding-left:2px}
+    .bars{position:absolute;left:0;right:0;top:38px;display:grid;grid-template-columns:repeat(14,minmax(0,1fr));grid-auto-rows:22px;row-gap:4px;pointer-events:none}
+    .bar{pointer-events:auto;display:flex;align-items:center;gap:6px;min-width:0;height:22px;padding:0 8px;margin:0 2px;border-radius:5px;font-size:12px;font-weight:600;text-align:left;white-space:nowrap;overflow:hidden;cursor:pointer;transition:filter .12s,box-shadow .12s,opacity .15s}
+    .bar span{overflow:hidden;text-overflow:ellipsis}
+    .bar:hover,.bar:focus-visible{filter:brightness(.94);box-shadow:0 2px 8px rgba(17,24,39,.18);z-index:2}
+    .bar.cont-l{border-top-left-radius:0;border-bottom-left-radius:0;margin-left:0}
+    .bar.cont-r{border-top-right-radius:0;border-bottom-right-radius:0;margin-right:0}
+    .bar.is-dim,.tl-bar.is-dim{opacity:.22}
+    .bar.is-hit,.tl-bar.is-hit{box-shadow:0 0 0 2px var(--accent)}
+    .tl-wrap{overflow-x:auto;border-top:1px solid var(--line);scrollbar-width:thin}
+    .tl{--cw:40px;--nw:236px;width:max-content;min-width:100%}
+    .tl-row{display:flex;border-bottom:1px solid var(--line-soft)}
+    .tl-row:last-child{border-bottom:0}
+    .tl-name{position:sticky;left:0;z-index:4;flex:none;width:var(--nw);background:#fff;border-right:1px solid var(--line);padding:6px 14px 6px 20px;display:flex;flex-direction:column;justify-content:center;min-width:0}
+    .tl-name b{font-size:13.5px;font-weight:600;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+    .tl-name small{font-size:12px;color:var(--muted);white-space:nowrap}
+    .tl-track{position:relative;flex:none;display:flex}
+    .tl-cell{flex:none;width:var(--cw);height:50px;border-right:1px solid var(--line-soft)}
+    .tl-cell.is-weekend{background:#FAFBFC}
+    .tl-cell.is-today{background:var(--accent-soft)}
+    .tl-head .tl-name{background:#FAFBFC;font-size:12px;font-weight:600;color:var(--muted);text-transform:uppercase;letter-spacing:.05em}
+    .tl-head .tl-cell{height:46px;display:flex;flex-direction:column;align-items:center;justify-content:center;font-size:11px;color:var(--muted);background:#FAFBFC;line-height:1.2}
+    .tl-head .tl-cell b{font-family:var(--font-head);font-size:13px;color:var(--text)}
+    .tl-head .tl-cell.is-weekend{background:#F3F5F7}
+    .tl-head .tl-cell.is-today{background:var(--accent);color:#fff}
+    .tl-head .tl-cell.is-today b{color:#fff}
+    .tl-group .tl-name{background:#FAFBFC;flex-direction:row;align-items:center;justify-content:flex-start;gap:8px;font-size:12px;font-weight:700;color:#4B5563;letter-spacing:.02em}
+    .tl-group .tl-name i{width:8px;height:8px;border-radius:50%;background:var(--accent)}
+    .tl-group .tl-cell{height:30px;background:#FAFBFC}
+    .tl-group .tl-cell.is-today{background:#F7EBD6}
+    .tl-bar{position:absolute;top:11px;height:28px;display:flex;align-items:center;gap:6px;padding:0 10px;border-radius:6px;font-size:12.5px;font-weight:600;white-space:nowrap;overflow:hidden;cursor:pointer;z-index:1;transition:filter .12s,box-shadow .12s,opacity .15s}
+    .tl-bar span{overflow:hidden;text-overflow:ellipsis}
+    .tl-bar small{font-weight:500;opacity:.8}
+    .tl-bar:hover,.tl-bar:focus-visible{filter:brightness(.94);box-shadow:0 2px 8px rgba(17,24,39,.18);z-index:3}
+    .tl-bar.cont-l{border-top-left-radius:0;border-bottom-left-radius:0}
+    .tl-bar.cont-r{border-top-right-radius:0;border-bottom-right-radius:0}
+    .tl-free{position:absolute;inset:0 auto 0 0;display:flex;align-items:center;padding-left:12px;font-size:12px;color:#B4BAC3;pointer-events:none}
+    .agenda{border-top:1px solid var(--line);padding:4px 20px 12px}
+    .ag-day{display:grid;grid-template-columns:58px minmax(0,1fr);gap:14px;padding:14px 0;border-bottom:1px solid var(--line-soft)}
+    .ag-day:last-child{border-bottom:0}
+    .ag-date{text-align:center;padding-top:2px}
+    .ag-date b{display:block;font-family:var(--font-head);font-size:22px;font-weight:800;line-height:1}
+    .ag-date small{display:block;font-size:12px;color:var(--muted);margin-top:4px}
+    .ag-day.is-today .ag-date b{color:var(--accent-dark)}
+    .ag-list{display:grid;gap:8px}
+    .ag-item{display:grid;grid-template-columns:30px minmax(0,1fr) auto;gap:10px;align-items:center;width:100%;padding:8px 10px;border:1px solid var(--line-soft);border-radius:var(--radius-s);text-align:left;transition:border-color .15s,background .15s}
+    .ag-item:hover{border-color:#D7DCE2;background:#FAFBFC}
+    .ag-item .two-line b{font-size:14px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+    .ag-item .two-line small{overflow:hidden;text-overflow:ellipsis}
+    .ev-ic{width:30px;height:30px;border-radius:8px;display:grid;place-items:center;flex:none}
+    .ev-ic svg{width:16px;height:16px}
+    .ev-ic.in{background:var(--success-bg);color:var(--success-tx)}
+    .ev-ic.out{background:var(--danger-bg);color:var(--danger-tx)}
+    .ev-ic.stay{background:var(--info-bg);color:var(--info-tx)}
+    .cal-empty{padding:48px 20px;text-align:center;color:var(--muted);font-size:14px}
+    .side{display:grid;gap:16px}
+    .panel{background:var(--card);border:1px solid var(--line);border-radius:var(--radius);box-shadow:var(--shadow-sm);padding:18px 18px 10px;min-width:0}
+    .panel-head{display:flex;justify-content:space-between;align-items:baseline;gap:12px;margin-bottom:6px}
+    .panel-head h2{font-size:15.5px;font-weight:700}
+    .panel-head span{font-size:12.5px;color:var(--muted)}
+    .ev-group{font-size:11.5px;font-weight:700;color:var(--muted);text-transform:uppercase;letter-spacing:.06em;margin:12px 0 2px}
+    .ev{display:grid;grid-template-columns:30px minmax(0,1fr) auto;gap:10px;align-items:center;width:100%;padding:8px 6px;margin:0 -6px;border-radius:var(--radius-s);text-align:left;transition:background .12s}
+    .ev:hover{background:#F7F8FA}
+    .ev .two-line b{font-size:14px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+    .ev .two-line small{font-size:12.5px;overflow:hidden;text-overflow:ellipsis}
+    .ev-when{font-size:12px;font-weight:600;color:var(--muted);text-align:right;white-space:nowrap}
+    .ev-none{font-size:13.5px;color:#9CA3AF;padding:6px 0 8px}
+    .badge.sm{height:22px;font-size:11.5px;padding:0 7px}
+    .stay-line{display:grid;grid-template-columns:1fr auto 1fr;align-items:center;gap:14px;padding:14px 16px;border:1px solid var(--line);border-radius:var(--radius);margin-bottom:14px}
+    .stay-line .sl-end{text-align:right}
+    .stay-line span{display:block;font-size:12px;color:var(--muted)}
+    .stay-line b{font-family:var(--font-head);font-size:16px;font-weight:800}
+    .stay-line .sl-mid{display:flex;flex-direction:column;align-items:center;gap:4px;font-size:12.5px;font-weight:600;color:var(--muted);min-width:110px}
+    .stay-line .sl-mid i{display:block;width:100%;height:2px;background:linear-gradient(90deg,var(--success) 0,var(--line) 20%,var(--line) 80%,var(--danger) 100%);border-radius:2px}
+    .detail-badges{display:flex;gap:8px;flex-wrap:wrap;margin-bottom:14px}
+    .pay{display:inline-flex;align-items:center;height:26px;padding:0 9px;border-radius:var(--radius-s);font-size:12.5px;font-weight:600;white-space:nowrap;border:1px solid;background:#fff}
+    .p-paid{color:var(--success-tx);border-color:#BFE3D0}
+    .p-wait{color:var(--warning-tx);border-color:#F0D9A8}
+    .p-refund{color:var(--danger-tx);border-color:#F2C4C2}
+    .dl div{padding:10px 0;border-bottom:1px solid var(--line-soft)}
+    .day-sec + .day-sec{margin-top:14px}
+    .day-sec h3{font-size:13.5px;font-weight:700;margin-bottom:6px;display:flex;align-items:center;gap:8px}
+    .day-sec .ev{margin:0;padding:8px 10px;border:1px solid var(--line-soft)}
+    .day-sec .ev + .ev{margin-top:6px}
+    @@media (max-width:1480px){
+      .stats{grid-template-columns:repeat(3,minmax(0,1fr))}
+    }
+    @@media (max-width:1280px){
+      .tb-search{width:200px}
+      .cal-layout{grid-template-columns:1fr}
+      .side{grid-template-columns:1fr 1fr}
+    }
+    @@media (max-width:1100px){
+      .stats{grid-template-columns:repeat(2,minmax(0,1fr))}
+      .stat:last-child{grid-column:1/-1}
+      .content{padding:24px}
+      .day{height:112px}
+      .bar{font-size:11.5px;padding:0 6px}
+    }
+    @@media (max-width:900px){
+      .main,body.sb-collapsed .main{margin-left:0}
+      .sidebar,body.sb-collapsed .sidebar{width:min(var(--sb-w),86vw);transform:translateX(-100%)}
+      body.sb-open .sidebar{transform:none}
+      body.sb-collapsed .sb-brand-text,body.sb-collapsed .sb-label,body.sb-collapsed .sb-link span,body.sb-collapsed .sb-count,body.sb-collapsed .sb-profile-text{display:revert}
+      body.sb-collapsed .sb-link{justify-content:flex-start;padding:0 12px}
+      .tb-search,.tb-sep,.tb-user .tb-user-text{display:none}
+      .topbar{padding:0 12px}
+      .side{grid-template-columns:1fr}
+    }
+    @@media (max-width:760px){
+      .content{padding:18px 14px 40px}
+      .page-head{flex-direction:column;align-items:stretch;gap:14px}
+      .page-head h1{font-size:22px}
+      .page-actions .btn{flex:1}
+      .stats{grid-template-columns:1fr 1fr;gap:10px}
+      .stat{padding:14px}
+      .stat-value{font-size:22px}
+      .stat-note{display:none}
+      .breadcrumb li:first-child{display:none}
+      .breadcrumb li+li::before{display:none}
+      .toolbar{padding:14px}
+      .month-nav{width:100%}
+      .month-nav h2{flex:1;min-width:0;font-size:17px}
+      .seg-ctl{display:none}
+      .filters{padding:14px}
+      .f-field{flex:1 1 calc(50% - 5px)}
+      .f-field.f-search,.f-field.f-prop{flex:1 1 100%;max-width:none}
+      .f-field .select,.f-field.f-prop .select{width:100%}
+      .legend{padding:10px 14px}
+      .legend .hint{display:none}
+      .agenda{padding:4px 14px 8px}
+      .ag-item .badge,.ev .badge{font-size:0;gap:0;padding:0;width:20px;height:20px;justify-content:center}
+      .ag-item .badge::before,.ev .badge::before{width:8px;height:8px}
+      .modal{padding:12px;align-items:flex-end}
+      .dialog{max-height:calc(100vh - 24px)}
+      .dl{grid-template-columns:1fr}
+      .dialog-foot{flex-wrap:wrap}
+      .dialog-foot .btn{flex:1}
+    }
+    @@media (prefers-reduced-motion:reduce){*{transition:none!important}}
+</style>
+
+<section class="page-head">
+  <div>
+    <h1>@L["Takvim Görünümü"]</h1>
+    <p>@L["Giriş ve çıkışları, konaklama doluluğunu ve yaklaşan rezervasyonları tek bakışta takip edebilirsiniz."]</p>
+  </div>
+  <div class="page-actions">
+    <a asp-action="ReservationList" class="btn btn-ghost">
+      <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"><rect x="4" y="3.5" width="16" height="17" rx="2"/><path d="M8 8h8M8 12h8M8 16h5"/></svg>
+      @L["Rezervasyon Listesi"]
+    </a>
+  </div>
+</section>
+
+
+<section class="stats" aria-label="@L["Takvim özeti"]">
+  <article class="stat">
+    <div class="stat-top"><span class="stat-icon ic-in"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"><path d="M14.5 4H18a2 2 0 012 2v12a2 2 0 01-2 2h-3.5M10 16.5l4.5-4.5L10 7.5M14.5 12H4"/></svg></span><span class="stat-label">@L["Bugünkü Girişler"]</span></div>
+    <div class="stat-value" data-stat="in">0</div>
+    <p class="stat-note" data-stat-note="in"></p>
+  </article>
+  <article class="stat">
+    <div class="stat-top"><span class="stat-icon ic-out"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"><path d="M9.5 4H6a2 2 0 00-2 2v12a2 2 0 002 2h3.5M15 16.5l4.5-4.5L15 7.5M19.5 12H9"/></svg></span><span class="stat-label">@L["Bugünkü Çıkışlar"]</span></div>
+    <div class="stat-value" data-stat="out">0</div>
+    <p class="stat-note" data-stat-note="out"></p>
+  </article>
+  <article class="stat">
+    <div class="stat-top"><span class="stat-icon ic-stay"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"><path d="M3.5 11L12 4l8.5 7M5.5 9.5V20h13V9.5M10 20v-5h4v5"/></svg></span><span class="stat-label">@L["Bu Gece Konaklayan"]</span></div>
+    <div class="stat-value" data-stat="stay">0</div>
+    <p class="stat-note" data-stat-note="stay"></p>
+  </article>
+  <article class="stat">
+    <div class="stat-top"><span class="stat-icon ic-occ"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"><path d="M12 3.5a8.5 8.5 0 108.5 8.5H12z"/><path d="M15 3.9A8.5 8.5 0 0120.1 9H15z"/></svg></span><span class="stat-label" data-stat-label="occ">@L["Doluluk"]</span></div>
+    <div class="stat-value" data-stat="occ">0</div>
+    <div class="occ-bar"><i data-occ-bar style="width:0"></i></div>
+    <p class="stat-note" data-stat-note="occ"></p>
+  </article>
+  <article class="stat">
+    <div class="stat-top"><span class="stat-icon ic-total"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"><rect x="3.5" y="5" width="17" height="15.5" rx="2"/><path d="M3.5 10h17M8 3v4M16 3v4"/></svg></span><span class="stat-label" data-stat-label="arrivals">@L["Ay Girişleri"]</span></div>
+    <div class="stat-value" data-stat="arrivals">0</div>
+    <p class="stat-note" data-stat-note="arrivals"></p>
+  </article>
+</section>
+
+
+<div class="cal-layout">
+  <section class="card" aria-labelledby="monthTitle">
+    <div class="toolbar">
+      <div class="month-nav">
+        <button type="button" class="nav-btn" id="prevMonth" aria-label="@L["Önceki ay"]"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M15 6l-6 6 6 6"/></svg></button>
+        <h2 id="monthTitle" aria-live="polite">—</h2>
+        <button type="button" class="nav-btn" id="nextMonth" aria-label="@L["Sonraki ay"]"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M9 6l6 6-6 6"/></svg></button>
+        <button type="button" class="btn btn-ghost btn-sm" id="todayBtn">@L["Bugün"]</button>
+      </div>
+      <div class="spacer"></div>
+      <div class="seg-ctl" role="group" aria-label="@L["Görünüm"]">
+        <button type="button" data-view="month" aria-pressed="true"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"><rect x="3.5" y="5" width="17" height="15.5" rx="2"/><path d="M3.5 10h17M8 3v4M16 3v4"/></svg>@L["Ay"]</button>
+        <button type="button" data-view="timeline" aria-pressed="false"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round"><path d="M4 6.5h9M8 12h12M4 17.5h7"/></svg>@L["Zaman Çizelgesi"]</button>
+        <button type="button" data-view="agenda" aria-pressed="false"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round"><path d="M9 6.5h11M9 12h11M9 17.5h11M4.5 6.5h.01M4.5 12h.01M4.5 17.5h.01"/></svg>@L["Ajanda"]</button>
+      </div>
+    </div>
+
+    <form class="filters" id="filters" role="search" onsubmit="return false">
+      <div class="f-field f-search">
+        <label for="fSearch">@L["Vurgula"]</label>
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"><circle cx="11" cy="11" r="6.5"/><path d="M20 20l-4.2-4.2"/></svg>
+        <input type="search" class="input" id="fSearch" name="q" placeholder="@L["Misafir veya rezervasyon no"]" autocomplete="off">
+      </div>
+      <div class="f-field">
+        <label for="fDistrict">@L["Bölge"]</label>
+        <select class="select" id="fDistrict" name="district"><option value="">@L["Tüm bölgeler#2"]</option></select>
+      </div>
+      <div class="f-field f-prop">
+        <label for="fProperty">@L["Konaklama#2"]</label>
+        <select class="select" id="fProperty" name="property"><option value="">@L["Tüm konaklamalar#2"]</option></select>
+      </div>
+      <div class="f-field">
+        <label for="fStatus">@L["Durum"]</label>
+        <select class="select" id="fStatus" name="status"><option value="">@L["Tümü"]</option></select>
+      </div>
+      <label class="f-toggle"><span class="switch"><input type="checkbox" id="fCancelled" name="cancelled"><span></span></span>@L["İptalleri göster"]</label>
+    </form>
+
+    <div id="calView"></div>
+
+    <div class="legend">
+      <span><i class="st-ok"></i>@L["Onaylandı"]</span>
+      <span><i class="st-wait"></i>@L["Beklemede"]</span>
+      <span><i class="st-done"></i>@L["Tamamlandı"]</span>
+      <span><i class="st-cancel"></i>@L["İptal"]</span>
+      <span class="hint">@L["Çubuklar giriş günü öğleden sonra başlar, çıkış günü öğleden önce biter · ← → ile ay değiştirin"]</span>
+    </div>
+  </section>
+
+
+  <aside class="side" aria-label="@L["Günlük operasyon"]">
+    <section class="panel">
+      <div class="panel-head"><h2>@L["Bugün"]</h2><span id="todayLabel"></span></div>
+      <div id="todayList"></div>
+    </section>
+    <section class="panel">
+      <div class="panel-head"><h2>@L["Önümüzdeki 7 Gün"]</h2><span>@L["Girişler"]</span></div>
+      <div id="upcomingList"></div>
+    </section>
+  </aside>
+</div>
+
+<div class="toast" id="toast" role="status" aria-live="polite">
+  <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M5 12.5l4.5 4.5L19 7.5"/></svg>
+  <span id="toastText"></span>
+</div>
+
+<div class="modal" id="resModal" aria-hidden="true">
+  <div class="dialog" role="dialog" aria-modal="true" aria-labelledby="resTitle">
+    <div class="dialog-head">
+<div><h2 id="resTitle">@L["Rezervasyon"]</h2><p id="resSub"></p></div>
+<button type="button" class="dialog-close" data-close aria-label="@L["Kapat"]"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><path d="M6 6l12 12M18 6L6 18"/></svg></button>
+    </div>
+    <div class="dialog-body" id="resBody"></div>
+    <div class="dialog-foot">
+<a class="btn btn-ghost" id="resToCustomer" href="#">@L["Müşteri Profili"]</a>
+<a class="btn btn-dark" id="resToList" href="#">@L["Rezervasyonu Düzenle"]</a>
+    </div>
+  </div>
+</div>
+
+<div class="modal" id="dayModal" aria-hidden="true">
+  <div class="dialog" role="dialog" aria-modal="true" aria-labelledby="dayTitle">
+    <div class="dialog-head">
+<div><h2 id="dayTitle">@L["Gün#2"]</h2><p id="daySub"></p></div>
+<button type="button" class="dialog-close" data-close aria-label="@L["Kapat"]"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><path d="M6 6l12 12M18 6L6 18"/></svg></button>
+    </div>
+    <div class="dialog-body" id="dayBody"></div>
+    <div class="dialog-foot">
+<button type="button" class="btn btn-ghost" data-close>@L["Kapat"]</button>
+    </div>
+  </div>
+</div>
+
+<script>
+    window.calendarPage = {
+        today: "@DateTime.Today.ToString("yyyy-MM-dd", inv)",
+        listings: @Json.Serialize(listings),
+        reservations: @Json.Serialize(reservations),
+        editUrl: "@Url.Action("UpdateReservation", "Reservation")",
+        customerUrl: "@Url.Action("UpdateAppUser", "AppUser")"
+    };
+</script>
+<script>window.I18N = Object.assign(window.I18N || {}, @Json.Serialize(new[] { "Rezervasyon", "Onaylandı", "Beklemede", "Tamamlandı", "İptal", "Ödendi", "Ödenmedi", "İade edildi", " · Bugün", ", Milano", "/ gece", "Beklemede", "Bu ay rezervasyon yok", "Bu gün için hareket yok; tüm konaklamalar boş.", "Bugün", "Bugün giriş yok", "Bugün çıkış yok", "Bölge", "Doluluğu", "Dün", "Giriş", "Giriş bugün ·", "Giriş yarın", "Giriş ·", "Girişe", "Girişler", "Girişleri", "Konaklama#2", "Konaklama tamamlandı", "Konaklıyor · çıkış", "Konaklıyor · çıkışa", "Misafir#2", "Onaylandı", "Seçili filtrelerle eşleşen konaklama yok.", "Tamamlandı", "Toplam tutar", "Tüm konaklamalar#2", "Yarın", "Yok", "boş", "boş konaklama", "daha", "dolu,", "ev", "gece", "gece dolu", "gece ·", "giriş#2", "gün", "için giriş veya çıkış bulunmuyor.", "konaklama", "konaklama dolu ·", "misafir", "misafir ·", "onay bekliyor ·", "Çar", "Çıkış", "Çıkışlar", "Ödeme:", "Önümüzdeki 7 günde giriş yok.", "çıkış#2", "İptal", "İptal edildi" }.Distinct().ToDictionary(k => k, k => L[k].Value)));</script>
+<script>
+    var _t = window._t || (window._t = k => (window.I18N && window.I18N[k]) || k);
+    (() => {
+    "use strict";
+    const PAGE = window.calendarPage;
+    const LISTINGS = PAGE.listings;
+    const RESERVATIONS = PAGE.reservations;
+
+    const RESERVATION_STATUSES = [
+      { value: "Onaylandı",    badge: "b-ok",     bar: "st-ok" },
+      { value: "Beklemede",    badge: "b-wait",   bar: "st-wait" },
+      { value: "Tamamlandı",   badge: "b-done",   bar: "st-done" },
+      { value: "İptal",        badge: "b-cancel", bar: "st-cancel" }
+    ];
+    const PAY_BADGE = { "Ödendi": "p-paid", "Ödenmedi": "p-wait", "İade edildi": "p-refund" };
+    const WEEKDAYS = Array.from({ length: 7 }, (_, i) => new Date(Date.UTC(2024, 0, 1 + i)).toLocaleDateString(document.documentElement.lang || "tr", { weekday: "short", timeZone: "UTC" }));
+    const MAX_LANES = 3;         
+    const CELL_W = 40;            
+    const TODAY = PAGE.today;
+    const VIEW_KEY = "stayora.admin.calendarView";
+
+
+    const state = {
+      y: Number(TODAY.slice(0, 4)),
+      m: Number(TODAY.slice(5, 7)) - 1,
+      view: "month",
+      filters: { q: "", district: "", property: "", status: "", cancelled: false }
+    };
+
+    const $  = (s, el = document) => el.querySelector(s);
+    const $$ = (s, el = document) => [...el.querySelectorAll(s)];
+    const esc = s => String(s).replace(/[&<>"']/g, c => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" }[c]));
+    const fmtNum = n => Number(n).toLocaleString(document.documentElement.lang || "tr");
+    const fmtEUR = n => `${fmtNum(n)} €`;
+    const norm = s => String(s).toLocaleLowerCase("tr").normalize("NFD").replace(/[\u0300-\u036f]/g, "").replace(/\u0131/g, "i");
+    const pad = n => String(n).padStart(2, "0");
+
+    const T = iso => { const [y, m, d] = iso.slice(0, 10).split("-").map(Number); return Date.UTC(y, m - 1, d); };
+    const toISO = t => new Date(t).toISOString().slice(0, 10);
+    const addDays = (iso, n) => toISO(T(iso) + n * 864e5);
+    const diffDays = (a, b) => Math.round((T(b) - T(a)) / 864e5);
+    const weekday = iso => (new Date(T(iso)).getUTCDay() + 6) % 7;          
+    const daysInMonth = (y, m) => new Date(Date.UTC(y, m + 1, 0)).getUTCDate();
+    const monthStart = (y, m) => `${y}-${pad(m + 1)}-01`;
+    const fmtD = (iso, o) => new Date(T(iso)).toLocaleDateString(document.documentElement.lang || "tr", { timeZone: "UTC", ...o });
+    const fmtDate = iso => fmtD(iso, { day: "numeric", month: "short", year: "numeric" });
+    const fmtShort = iso => fmtD(iso, { day: "numeric", month: "short" });
+    const fmtLong = iso => fmtD(iso, { day: "numeric", month: "long", weekday: "long" });
+    const monthName = (y, m) => fmtD(monthStart(y, m), { month: "long", year: "numeric" });
+    const monthOnly = (y, m) => fmtD(monthStart(y, m), { month: "long" });
+    const relDay = iso => { const d = diffDays(TODAY, iso); return d === 0 ? _t("Bugün") : d === 1 ? _t("Yarın") : d === -1 ? _t("Dün") : fmtShort(iso); };
+
+    const nights = r => diffDays(r.checkInDate, r.checkOutDate);
+    const statusMeta = v => RESERVATION_STATUSES.find(s => s.value === v) || RESERVATION_STATUSES[0];
+    const statusBadge = (v, cls = "") => `<span class="badge ${cls} ${statusMeta(v).badge}">${esc(_t(v))}</span>`;
+    const isCancelled = r => r.reservationStatus === "İptal";
+    const findById = id => RESERVATIONS.find(r => r.reservationId === id);
+
+    const ICON_IN = '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M14.5 4H18a2 2 0 012 2v12a2 2 0 01-2 2h-3.5M10 16.5l4.5-4.5L10 7.5M14.5 12H4"/></svg>';
+    const ICON_OUT = '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M9.5 4H6a2 2 0 00-2 2v12a2 2 0 002 2h3.5M15 16.5l4.5-4.5L15 7.5M19.5 12H9"/></svg>';
+    const ICON_STAY = '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M3.5 11L12 4l8.5 7M5.5 9.5V20h13V9.5"/></svg>';
+
+    let toastTimer;
+    function toast(msg) {
+      $("#toastText").textContent = msg;
+      $("#toast").classList.add("is-visible");
+      clearTimeout(toastTimer);
+      toastTimer = setTimeout(() => $("#toast").classList.remove("is-visible"), 3000);
+    }
+
+
+    const scopeListings = () => LISTINGS.filter(l =>
+      (!state.filters.district || l.district === state.filters.district) &&
+      (!state.filters.property || l.propertyId === state.filters.property));
+
+
+    function visibleReservations() {
+      const f = state.filters, ids = new Set(scopeListings().map(l => l.propertyId));
+      return RESERVATIONS.filter(r =>
+        ids.has(r.propertyId) &&
+        (!f.status || r.reservationStatus === f.status) &&
+        (f.cancelled || f.status === "İptal" || !isCancelled(r)));
+    }
+
+    const hit = r => { const q = norm(state.filters.q.trim()); return !q || norm(`${r.code} ${r.guestName} ${r.propertyName}`).includes(q); };
+    const hitClass = r => state.filters.q.trim() ? (hit(r) ? "is-hit" : "is-dim") : "";
+
+    function readFilters() {
+      state.filters = {
+        q: $("#fSearch").value,
+        district: $("#fDistrict").value,
+        property: $("#fProperty").value,
+        status: $("#fStatus").value,
+        cancelled: $("#fCancelled").checked
+      };
+    }
+    function onFilterChange() { readFilters(); renderAll(); }
+    const renderTable = () => renderAll();   
+
+
+    function fillPropertyOptions() {
+      const d = $("#fDistrict").value, cur = $("#fProperty").value;
+      const list = LISTINGS.filter(l => !d || l.district === d).sort((a, b) => a.propertyName.localeCompare(b.propertyName, "tr"));
+      $("#fProperty").innerHTML = `<option value="">${_t("Tüm konaklamalar#2")}</option>` + list.map(l => `<option value="${l.propertyId}">${esc(l.propertyName)}</option>`).join("");
+      if (list.some(l => l.propertyId === cur)) $("#fProperty").value = cur;
+    }
+
+
+    function renderStats() {
+      const active = RESERVATIONS.filter(r => !isCancelled(r));
+      const ins = active.filter(r => r.checkInDate === TODAY);
+      const outs = active.filter(r => r.checkOutDate === TODAY);
+      const staying = active.filter(r => r.checkInDate <= TODAY && r.checkOutDate > TODAY);
+      const names = list => list.map(r => `<b>${esc(r.guestName)}</b>`).join(", ");
+
+ 
+      const ms = monthStart(state.y, state.m), dim = daysInMonth(state.y, state.m), me = addDays(ms, dim);
+      const scope = scopeListings(), ids = new Set(scope.map(l => l.propertyId));
+      const inScope = active.filter(r => ids.has(r.propertyId));
+      const booked = inScope.reduce((s, r) => {
+        const a = r.checkInDate > ms ? r.checkInDate : ms, b = r.checkOutDate < me ? r.checkOutDate : me;
+        return s + Math.max(0, diffDays(a, b));
+      }, 0);
+      const capacity = scope.length * dim;
+      const occ = capacity ? Math.round((booked / capacity) * 100) : 0;
+      const arrivals = inScope.filter(r => r.checkInDate >= ms && r.checkInDate < me);
+
+      const set = (k, html) => { $(`[data-stat="${k}"]`).innerHTML = html; };
+      const note = (k, html) => { $(`[data-stat-note="${k}"]`).innerHTML = html; };
+      set("in", ins.length);
+      note("in", ins.length ? names(ins) : _t("Bugün giriş yok"));
+      set("out", outs.length);
+      note("out", outs.length ? names(outs) : _t("Bugün çıkış yok"));
+      set("stay", staying.reduce((s, r) => s + r.guestCount, 0));
+      note("stay", `${_t("misafir ·")} <b>${staying.length}</b> ${_t("dolu,")} ${LISTINGS.length - staying.length} ${_t("boş konaklama")}`);
+      $('[data-stat-label="occ"]').textContent = `${monthOnly(state.y, state.m)} ${_t("Doluluğu")}`;
+      set("occ", (occ / 100).toLocaleString(document.documentElement.lang || "tr", { style: "percent", maximumFractionDigits: 0 }));
+      $("[data-occ-bar]").style.width = `${Math.min(100, occ)}%`;
+      note("occ", `<b>${booked}</b> / ${capacity} ${_t("gece dolu")}${scope.length !== LISTINGS.length ? ` · ${scope.length} ${_t("konaklama")}` : ""}`);
+      $('[data-stat-label="arrivals"]').textContent = `${monthOnly(state.y, state.m)} ${_t("Girişleri")}`;
+      set("arrivals", arrivals.length);
+      note("arrivals", `<b>${arrivals.filter(r => r.reservationStatus === "Beklemede").length}</b> ${_t("onay bekliyor ·")} ${fmtEUR(arrivals.reduce((s, r) => s + r.totalPrice, 0))}`);
+    }
+
+    function renderMonth() {
+      const ms = monthStart(state.y, state.m), dim = daysInMonth(state.y, state.m);
+      const off = weekday(ms), gridStart = addDays(ms, -off), weeks = Math.ceil((off + dim) / 7);
+      const rows = visibleReservations();
+      let html = `<div class="mgrid"><div class="mg-head">${WEEKDAYS.map(d => `<span>${d}</span>`).join("")}</div>`;
+
+      for (let w = 0; w < weeks; w++) {
+        const ws = addDays(gridStart, w * 7), we = addDays(ws, 7);
+        const segs = rows.filter(r => r.checkInDate < we && r.checkOutDate >= ws).map(r => {
+          const s = r.checkInDate >= ws ? 2 * diffDays(ws, r.checkInDate) + 2 : 1;
+          const e = r.checkOutDate < we ? 2 * diffDays(ws, r.checkOutDate) + 2 : 15;
+          return { r, s, e, contL: r.checkInDate < ws, contR: r.checkOutDate >= we };
+        }).sort((a, b) => a.s - b.s || (b.e - b.s) - (a.e - a.s));
+
+
+        const laneEnd = [], hidden = Array(7).fill(0);
+        segs.forEach(sg => {
+          let lane = laneEnd.findIndex(end => end <= sg.s);
+          if (lane === -1) { lane = laneEnd.length; laneEnd.push(0); }
+          laneEnd[lane] = sg.e; sg.lane = lane;
+          if (lane >= MAX_LANES) for (let i = 0; i < 7; i++) if (2 * i + 1 < sg.e && 2 * i + 3 > sg.s) hidden[i]++;
+        });
+
+        html += `<div class="week"><div class="days">`;
+        for (let i = 0; i < 7; i++) {
+          const d = addDays(ws, i);
+          const inMonth = d.slice(0, 7) === ms.slice(0, 7);
+          const act = rows.filter(r => !isCancelled(r));
+          const nIn = act.filter(r => r.checkInDate === d).length, nOut = act.filter(r => r.checkOutDate === d).length;
+          const cls = [inMonth ? "" : "is-out", d === TODAY ? "is-today" : "", i >= 5 ? "is-weekend" : ""].join(" ");
+          html += `<button type="button" class="day ${cls}" data-date="${d}" aria-label="${fmtLong(d)}${nIn ? `, ${nIn} ${_t("giriş#2")}` : ""}${nOut ? `, ${nOut} ${_t("çıkış#2")}` : ""}">
+            <span class="day-top"><span class="dnum">${Number(d.slice(8))}</span><span class="dflow">${nIn ? `<span class="in" title="${_t("Giriş")}">↓${nIn}</span>` : ""}${nOut ? `<span class="out" title="${_t("Çıkış")}">↑${nOut}</span>` : ""}</span></span>
+            ${hidden[i] ? `<span class="dmore">+${hidden[i]} ${_t("daha")}</span>` : ""}</button>`;
+        }
+        html += `</div><div class="bars">`;
+        segs.filter(sg => sg.lane < MAX_LANES).forEach(({ r, s, e, contL, contR, lane }) => {
+          html += `<button type="button" class="bar ${statusMeta(r.reservationStatus).bar} ${contL ? "cont-l" : ""} ${contR ? "cont-r" : ""} ${hitClass(r)}" data-res="${r.reservationId}"
+            style="grid-row:${lane + 1};grid-column:${s} / ${e}" title="${esc(`${r.guestName} · ${r.propertyName} · ${fmtShort(r.checkInDate)} – ${fmtShort(r.checkOutDate)}`)}">
+            <span>${esc(r.guestName)}</span></button>`;
+        });
+        html += `</div></div>`;
+      }
+      return html + `</div>`;
+    }
+
+    function renderTimeline() {
+      const ms = monthStart(state.y, state.m), dim = daysInMonth(state.y, state.m), me = addDays(ms, dim);
+      const listings = scopeListings();
+      const rows = visibleReservations();
+      const days = Array.from({ length: dim }, (_, i) => addDays(ms, i));
+      const cells = (extra = "") => days.map((d, i) => `<span class="tl-cell ${weekday(d) >= 5 ? "is-weekend" : ""} ${d === TODAY ? "is-today" : ""}"${extra ? ` ${extra}` : ""}></span>`).join("");
+
+      let html = `<div class="tl-wrap" id="tlWrap"><div class="tl" style="--cw:${CELL_W}px">
+        <div class="tl-row tl-head"><div class="tl-name">${_t("Konaklama#2")}</div><div class="tl-track">${days.map(d =>
+          `<span class="tl-cell ${weekday(d) >= 5 ? "is-weekend" : ""} ${d === TODAY ? "is-today" : ""}"><b>${Number(d.slice(8))}</b>${WEEKDAYS[weekday(d)]}</span>`).join("")}</div></div>`;
+
+      const districts = [...new Set(listings.map(l => l.district))].sort((a, b) => a.localeCompare(b, "tr"));
+      districts.forEach(dist => {
+        html += `<div class="tl-row tl-group"><div class="tl-name"><i></i>${esc(dist)}</div><div class="tl-track">${cells()}</div></div>`;
+        listings.filter(l => l.district === dist).sort((a, b) => a.propertyName.localeCompare(b.propertyName, "tr")).forEach(l => {
+          const own = rows.filter(r => r.propertyId === l.propertyId && r.checkInDate < me && r.checkOutDate > ms);
+          const bars = own.map(r => {
+            const a = (diffDays(ms, r.checkInDate) + 0.5) * CELL_W, b = (diffDays(ms, r.checkOutDate) + 0.5) * CELL_W;
+            const left = Math.max(0, a), right = Math.min(dim * CELL_W, b);
+            return `<button type="button" class="tl-bar ${statusMeta(r.reservationStatus).bar} ${a < 0 ? "cont-l" : ""} ${b > dim * CELL_W ? "cont-r" : ""} ${hitClass(r)}" data-res="${r.reservationId}"
+              style="left:${left + 1}px;width:${Math.max(8, right - left - 2)}px" title="${esc(`${r.guestName} · ${fmtShort(r.checkInDate)} – ${fmtShort(r.checkOutDate)} · ${r.guestCount} ${_t("misafir")}`)}">
+              <span>${esc(r.guestName)}</span><small>${nights(r)} ${_t("gece")}</small></button>`;
+          }).join("");
+          html += `<div class="tl-row"><div class="tl-name"><b title="${esc(l.propertyName)}">${esc(l.propertyName)}</b><small>${fmtEUR(l.nightlyPrice)} ${_t("/ gece")}</small></div>
+            <div class="tl-track">${cells()}${bars}${own.length ? "" : `<span class="tl-free">${_t("Bu ay rezervasyon yok")}</span>`}</div></div>`;
+        });
+      });
+      if (!listings.length) html += `<div class="cal-empty">${_t("Seçili filtrelerle eşleşen konaklama yok.")}</div>`;
+      return html + `</div></div>`;
+    }
+
+
+    function evItem(r, kind, cls = "ag-item") {
+      const ic = kind === "in" ? ICON_IN : kind === "out" ? ICON_OUT : ICON_STAY;
+      const sub = kind === "in" ? `${_t("Giriş ·")} ${nights(r)} ${_t("gece ·")} ${r.guestCount} ${_t("misafir")}` : kind === "out" ? _t("Çıkış") : `${_t("Konaklıyor · çıkış")} ${fmtShort(r.checkOutDate)}`;
+      return `<button type="button" class="${cls}" data-res="${r.reservationId}">
+        <span class="ev-ic ${kind}">${ic}</span>
+        <span class="two-line"><b>${esc(r.guestName)}</b><small>${esc(r.propertyName)} · ${sub}</small></span>
+        ${statusBadge(r.reservationStatus, "sm")}</button>`;
+    }
+
+    function renderAgenda() {
+      const ms = monthStart(state.y, state.m), dim = daysInMonth(state.y, state.m);
+      const rows = visibleReservations().filter(hit);
+      let html = "";
+      for (let i = 0; i < dim; i++) {
+        const d = addDays(ms, i);
+        const ins = rows.filter(r => r.checkInDate === d), outs = rows.filter(r => r.checkOutDate === d);
+        if (!ins.length && !outs.length) continue;
+        html += `<div class="ag-day ${d === TODAY ? "is-today" : ""}">
+          <div class="ag-date"><b>${Number(d.slice(8))}</b><small>${d === TODAY ? _t("Bugün") : fmtD(d, { weekday: "short" })}</small></div>
+          <div class="ag-list">${ins.map(r => evItem(r, "in")).join("")}${outs.map(r => evItem(r, "out")).join("")}</div></div>`;
+      }
+      return `<div class="agenda">${html || `<div class="cal-empty">${monthName(state.y, state.m)} ${_t("için giriş veya çıkış bulunmuyor.")}</div>`}</div>`;
+    }
+
+    function renderSide() {
+      const active = RESERVATIONS.filter(r => !isCancelled(r));
+      const ins = active.filter(r => r.checkInDate === TODAY);
+      const outs = active.filter(r => r.checkOutDate === TODAY);
+      const stay = active.filter(r => r.checkInDate < TODAY && r.checkOutDate > TODAY);
+      const group = (title, list, kind) => `<div class="ev-group">${title} · ${list.length}</div>` +
+        (list.length ? list.map(r => evItem(r, kind, "ev")).join("") : `<div class="ev-none">${_t("Yok")}</div>`);
+      $("#todayLabel").textContent = fmtLong(TODAY);
+      $("#todayList").innerHTML = group(_t("Girişler"), ins, "in") + group(_t("Çıkışlar"), outs, "out") + group("Konaklayanlar", stay, "stay");
+
+      const end = addDays(TODAY, 7);
+      const up = active.filter(r => r.checkInDate > TODAY && r.checkInDate <= end).sort((a, b) => a.checkInDate.localeCompare(b.checkInDate));
+      $("#upcomingList").innerHTML = up.length ? up.map(r => `<button type="button" class="ev" data-res="${r.reservationId}">
+          <span class="ev-ic in">${ICON_IN}</span>
+          <span class="two-line"><b>${esc(r.guestName)}</b><small>${esc(r.propertyName)}</small></span>
+          <span class="ev-when">${relDay(r.checkInDate)}${r.reservationStatus === "Beklemede" ? `<br>${statusBadge("Beklemede", "sm")}` : ""}</span></button>`).join("")
+        : `<div class="ev-none" style="padding-top:10px">${_t("Önümüzdeki 7 günde giriş yok.")}</div>`;
+    }
+
+
+    const isMobileView = () => window.matchMedia("(max-width:760px)").matches;
+    function renderCalendar() {
+      const view = isMobileView() ? "agenda" : state.view;
+      $("#monthTitle").textContent = monthName(state.y, state.m);
+      $$("[data-view]").forEach(b => b.setAttribute("aria-pressed", String(b.dataset.view === state.view)));
+      $("#calView").innerHTML = view === "month" ? renderMonth() : view === "timeline" ? renderTimeline() : renderAgenda();
+      $$("#filters .select").forEach(s => s.classList.toggle("is-set", !!s.value));
+
+ 
+      if (view === "timeline") {
+        const ms = monthStart(state.y, state.m), wrap = $("#tlWrap");
+        const idx = TODAY.slice(0, 7) === ms.slice(0, 7) ? diffDays(ms, TODAY) : 0;
+        wrap.scrollLeft = Math.max(0, idx * CELL_W - 3 * CELL_W);
+      }
+    }
+    function renderAll() { renderStats(); renderCalendar(); renderSide(); }
+
+    function goMonth(delta) {
+      const d = new Date(Date.UTC(state.y, state.m + delta, 1));
+      state.y = d.getUTCFullYear(); state.m = d.getUTCMonth();
+      renderAll();
+    }
+    function goToday() { state.y = Number(TODAY.slice(0, 4)); state.m = Number(TODAY.slice(5, 7)) - 1; renderAll(); }
+
+    function initCalendar() {
+      RESERVATION_STATUSES.forEach(s => $("#fStatus").insertAdjacentHTML("beforeend", `<option value="${s.value}">${_t(s.value)}</option>`));
+      [...new Set(LISTINGS.map(l => l.district))].sort((a, b) => a.localeCompare(b, "tr"))
+        .forEach(d => $("#fDistrict").insertAdjacentHTML("beforeend", `<option>${esc(d)}</option>`));
+      fillPropertyOptions();
+      try { const v = localStorage.getItem(VIEW_KEY); if (["month", "timeline", "agenda"].includes(v)) state.view = v; } catch (e) {}
+
+      let t;
+      $("#fSearch").addEventListener("input", () => {
+        clearTimeout(t); t = setTimeout(onFilterChange, 120);
+      });
+      $("#fDistrict").addEventListener("change", () => { fillPropertyOptions(); onFilterChange(); });
+      ["#fProperty", "#fStatus", "#fCancelled"].forEach(s => $(s).addEventListener("change", onFilterChange));
+      $("#fStatus").addEventListener("change", () => { if ($("#fStatus").value === "İptal") $("#fCancelled").checked = true; readFilters(); });
+
+      $("#prevMonth").addEventListener("click", () => goMonth(-1));
+      $("#nextMonth").addEventListener("click", () => goMonth(1));
+      $("#todayBtn").addEventListener("click", goToday);
+      $$("[data-view]").forEach(b => b.addEventListener("click", () => {
+        state.view = b.dataset.view;
+        try { localStorage.setItem(VIEW_KEY, state.view); } catch (e) {}
+        renderCalendar();
+      }));
+      let lastMobile = isMobileView();
+      window.addEventListener("resize", () => { const m = isMobileView(); if (m !== lastMobile) { lastMobile = m; renderCalendar(); } });
+
+      document.addEventListener("keydown", e => {
+        if (document.querySelector(".modal.is-open") || /input|textarea|select/i.test(document.activeElement.tagName)) return;
+        if (e.key === "ArrowLeft" && !e.target.closest(".tl-wrap")) { e.preventDefault(); goMonth(-1); }
+        if (e.key === "ArrowRight" && !e.target.closest(".tl-wrap")) { e.preventDefault(); goMonth(1); }
+        if (e.key === "t" || e.key === "T") goToday();
+      });
+
+
+      document.addEventListener("click", e => {
+        const r = e.target.closest("[data-res]");
+        if (r) { openReservation(r.dataset.res); return; }
+        const d = e.target.closest(".day[data-date]");
+        if (d) openDay(d.dataset.date);
+      });
+    }
+
+
+    let modalReturnFocus = null;
+    function openModal(id) {
+      modalReturnFocus = document.activeElement;
+      const m = document.getElementById(id);
+      m.classList.add("is-open");
+      m.setAttribute("aria-hidden", "false");
+      document.body.classList.add("no-scroll");
+      m.querySelector(".dialog-foot .btn:last-child, [data-close]").focus();
+    }
+    function closeModal(m = document.querySelector(".modal.is-open")) {
+      if (!m) return;
+      m.classList.remove("is-open");
+      m.setAttribute("aria-hidden", "true");
+      if (!document.querySelector(".modal.is-open")) document.body.classList.remove("no-scroll");
+      if (modalReturnFocus && document.contains(modalReturnFocus)) modalReturnFocus.focus();
+    }
+
+    function openReservation(id) {
+      const r = findById(id);
+      if ($("#dayModal").classList.contains("is-open")) { const keep = modalReturnFocus; closeModal($("#dayModal")); modalReturnFocus = keep; }
+      const until = diffDays(TODAY, r.checkInDate);
+      const when = isCancelled(r) ? _t("İptal edildi")
+        : r.checkOutDate <= TODAY ? _t("Konaklama tamamlandı")
+        : r.checkInDate === TODAY ? `${_t("Giriş bugün ·")} ${nights(r)} ${_t("gece")}`
+        : r.checkInDate < TODAY ? `${_t("Konaklıyor · çıkışa")} ${diffDays(TODAY, r.checkOutDate)} ${_t("gün")}`
+        : until === 1 ? _t("Giriş yarın") : `${_t("Girişe")} ${until} ${_t("gün")}`;
+      $("#resTitle").textContent = `${_t("Rezervasyon")} ${r.code}`;
+      $("#resSub").textContent = when;
+      $("#resBody").innerHTML = `
+        <div class="detail-badges">${statusBadge(r.reservationStatus)}<span class="pay ${PAY_BADGE[r.paymentStatus]}">${_t("Ödeme:")} ${esc(_t(r.paymentStatus))}</span></div>
+        <div class="stay-line">
+          <div><span>${_t("Giriş")}</span><b>${fmtShort(r.checkInDate)}</b><span>${fmtD(r.checkInDate, { weekday: "long" })}</span></div>
+          <div class="sl-mid">${nights(r)} ${_t("gece")}<i></i>${r.guestCount} ${_t("misafir")}</div>
+          <div class="sl-end"><span>${_t("Çıkış")}</span><b>${fmtShort(r.checkOutDate)}</b><span>${fmtD(r.checkOutDate, { weekday: "long" })}</span></div>
+        </div>
+        <dl class="dl">
+          <div><dt>${_t("Misafir#2")}</dt><dd>${esc(r.guestName)}</dd></div>
+          <div><dt>${_t("Konaklama#2")}</dt><dd>${esc(r.propertyName)}</dd></div>
+          <div><dt>${_t("Bölge")}</dt><dd>${esc(r.district)}${_t(", Milano")}</dd></div>
+          <div><dt>${_t("Toplam tutar")}</dt><dd>${fmtEUR(r.totalPrice)}</dd></div>
+        </dl>`;
+      $("#resToList").href = `${PAGE.editUrl}/${r.reservationId}`;
+      $("#resToCustomer").href = `${PAGE.customerUrl}/${r.appUserId}`;
+      openModal("resModal");
+    }
+
+    function openDay(d) {
+      const rows = visibleReservations().filter(r => !isCancelled(r));
+      const ins = rows.filter(r => r.checkInDate === d), outs = rows.filter(r => r.checkOutDate === d);
+      const stay = rows.filter(r => r.checkInDate < d && r.checkOutDate > d);
+      const scope = scopeListings().length, occupied = ins.length + stay.length;
+      $("#dayTitle").textContent = fmtLong(d) + (d === TODAY ? _t(" · Bugün") : "");
+      $("#daySub").textContent = `${occupied} / ${scope} ${_t("konaklama dolu ·")} ${scope - occupied} ${_t("boş")}`;
+      const sec = (title, list, kind) => list.length ? `<div class="day-sec"><h3>${title} <span class="count-chip">${list.length}</span></h3>${list.map(r => evItem(r, kind, "ev")).join("")}</div>` : "";
+      $("#dayBody").innerHTML = (sec(_t("Girişler"), ins, "in") + sec(_t("Çıkışlar"), outs, "out") + sec("Konaklayanlar", stay, "stay"))
+        || `<div class="ev-none" style="text-align:center;padding:24px 0">${_t("Bu gün için hareket yok; tüm konaklamalar boş.")}</div>`;
+      openModal("dayModal");
+    }
+
+    function initModals() {
+      $$(".modal").forEach(m => {
+        m.addEventListener("click", e => { if (e.target === m || e.target.closest("[data-close]")) closeModal(m); });
+        m.addEventListener("keydown", e => {
+          if (e.key !== "Tab") return;
+          const f = $$("button, a[href]", m).filter(x => x.offsetParent !== null);
+          if (!f.length) return;
+          if (e.shiftKey && document.activeElement === f[0]) { e.preventDefault(); f[f.length - 1].focus(); }
+          else if (!e.shiftKey && document.activeElement === f[f.length - 1]) { e.preventDefault(); f[0].focus(); }
+        });
+      });
+      document.addEventListener("keydown", e => {
+        if (e.key !== "Escape") return;
+        if (document.querySelector(".modal.is-open")) closeModal();
+      });
+    }
+    document.addEventListener("DOMContentLoaded", () => {
+      initCalendar();
+      initModals();
+      const q0 = new URLSearchParams(location.search).get("q");
+      if (q0) { $("#fSearch").value = q0; readFilters(); }
+      renderAll();
+    });
+    })();
+</script>

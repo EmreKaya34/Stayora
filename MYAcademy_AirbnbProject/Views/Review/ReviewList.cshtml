@@ -1,0 +1,442 @@
+﻿@using System.Globalization
+@using MYAcademy_AirbnbProject.Dtos.ReviewDtos
+@using MYAcademy_AirbnbProject.Entities
+@model List<ResultReviewWithDetailsDto>
+@{
+    ViewData["Title"] = "Değerlendirmeler";
+    Layout = "~/Views/AdminLayout/Index.cshtml";
+    var reviews = (Model ?? new List<ResultReviewWithDetailsDto>())
+                  .OrderByDescending(x => x.CreatedDate)
+                  .ToList();
+    var tr = CultureInfo.CurrentCulture;
+    var publishedCount = reviews.Count(x => TabOf(x) == "published");
+    var pendingCount = reviews.Count(x => TabOf(x) == "pending");
+    var hiddenCount = reviews.Count(x => TabOf(x) == "hidden");
+    var published = reviews.Where(x => TabOf(x) == "published").ToList();
+    var avg = published.Any() ? published.Average(x => x.Rating) : 0;
+    var last30 = reviews.Count(x => Local(x.CreatedDate) >= DateTime.Now.AddDays(-30));
+    var oldestPending = reviews.Where(x => TabOf(x) == "pending")
+                               .Select(x => (DateTime?)Local(x.CreatedDate))
+                               .Min();
+    var positiveCount = published.Count(x => x.Rating >= 4);
+    var positiveRate = published.Any() ? (int)Math.Round(100.0 * positiveCount / published.Count) : 0;
+    var dist = Enumerable.Range(1, 5).Reverse()
+                         .Select(s => (Stars: s, Count: published.Count(x => x.Rating == s)))
+                         .ToList();
+    var distMax = Math.Max(1, dist.Max(d => d.Count));
+    var statusRows = new[]
+    {
+        (Name: L["Yayında"].Value, Count: publishedCount, Css: ""),
+        (Name: L["Onay bekleyen#2"].Value, Count: pendingCount, Css: "is-low"),
+        (Name: L["Gizli / reddedilen"].Value, Count: hiddenCount, Css: "is-off")
+    };
+    var successMessage = TempData["Success"] as string;
+    var errorMessage = TempData["Error"] as string;
+    var tops = published.Where(x => !string.IsNullOrWhiteSpace(x.HouseId))
+                        .GroupBy(x => x.HouseId)
+                        .Select(g => (HouseId: g.Key, Title: g.First().HouseTitle, Avg: g.Average(x => x.Rating), Count: g.Count()))
+                        .OrderByDescending(x => x.Avg).ThenByDescending(x => x.Count)
+                        .Take(5)
+                        .ToList();
+}
+
+@functions {
+
+    static string TabOf(ResultReviewWithDetailsDto r) => ReviewStatuses.Normalize(r.Status) switch
+    {
+        ReviewStatuses.Approved => "published",
+        ReviewStatuses.Hidden => "hidden",
+        _ => "pending"
+    };
+
+
+    static string BadgeOf(string status) => ReviewStatuses.Normalize(status) switch
+    {
+        ReviewStatuses.Approved => "b-ok",
+        ReviewStatuses.Hidden => "b-cancel",
+        _ => "b-wait"
+    };
+
+    static string ShortId(string id) =>string.IsNullOrWhiteSpace(id) ? "—" : id.Length > 10 ? "…" + id[^6..] : id;
+
+    static DateTime Local(DateTime d) => d.Kind == DateTimeKind.Utc ? d.ToLocalTime() : d;
+
+
+    string RelDate(DateTime d)
+    {
+        var diff = DateTime.Now - d;
+        if (diff.TotalMinutes < 1) return L["az önce"];
+        if (diff.TotalHours < 1) return L["{0} dk önce", (int)diff.TotalMinutes];
+        if (diff.TotalDays < 1) return L["{0} saat önce", (int)diff.TotalHours];
+        return L["{0} gün önce", (int)diff.TotalDays];
+    }
+
+    static string Pct(double v) => v.ToString("0.##", CultureInfo.InvariantCulture);
+}
+
+@await Component.InvokeAsync("_ReviewStyleComponentPartial")
+
+
+<section class="page-head">
+    <div>
+        <h1>@L["Değerlendirmeler"]</h1>
+        <p>@L["Misafir yorumlarını inceleyin, yayına alın veya gizleyin."]</p>
+    </div>
+    <div class="page-actions">
+        @if (pendingCount > 0)
+        {
+            <button type="button" class="btn btn-ghost" data-go-tab="pending">
+                <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="8.5" /><path d="M12 7.5V12l3 2" /></svg>
+                @L["Onay Bekleyenler ("]@pendingCount)
+            </button>
+        }
+        <a class="btn btn-accent" asp-action="CreateReview">
+            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round"><path d="M12 5v14M5 12h14" /></svg>
+            @L["Yeni Değerlendirme"]
+        </a>
+    </div>
+</section>
+
+
+@await Component.InvokeAsync("_ReviewStatisticsComponentPartial")
+
+
+<section class="rl-insights" aria-label="@L["Puan analizi"]">
+    <article class="rl-panel">
+        <div class="rl-panel-head"><h2>@L["Puan Dağılımı"]</h2><span>@L["Yayındaki yorumlar"]</span></div>
+        <div class="rl-score">
+            <span class="rl-score-big">@avg.ToString("0.0", tr)</span>
+            <div>
+                <span class="rl-stars is-lg" aria-label="@L["5 üzerinden {0}", avg.ToString("0.0", tr)]">
+                    @for (var i = 1; i <= 5; i++)
+                    {
+                        <svg class="@(i <= Math.Round(avg) ? "on" : "off")" viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><path d="M12 2.8l2.8 5.8 6.3.9-4.6 4.4 1.1 6.3L12 17.2l-5.6 3 1.1-6.3L2.9 9.5l6.3-.9z" /></svg>
+                    }
+                </span>
+                <small>@published.Count @L["yayındaki değerlendirme"]</small>
+            </div>
+        </div>
+        <div class="rl-dist">
+            @foreach (var (stars, count) in dist)
+            {
+                <div class="rl-dist-row">
+                    <b>@stars <svg viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><path d="M12 2.8l2.8 5.8 6.3.9-4.6 4.4 1.1 6.3L12 17.2l-5.6 3 1.1-6.3L2.9 9.5l6.3-.9z" /></svg></b>
+                    <span class="rl-bar"><i style="width:@Pct(100.0 * count / distMax)%"></i></span>
+                    <span class="n">@count</span>
+                </div>
+            }
+        </div>
+    </article>
+    <article class="rl-panel">
+        <div class="rl-panel-head"><h2>@L["Durum Dağılımı"]</h2><span>@L["Tüm yorumlar"]</span></div>
+        <div class="rl-cats">
+            @foreach (var (name, count, css) in statusRows)
+            {
+                <div class="rl-cat @css">
+                    <span>@name</span>
+                    <b>@count</b>
+                    <span class="rl-bar"><i style="width:@Pct(reviews.Count > 0 ? 100.0 * count / reviews.Count : 0)%"></i></span>
+                </div>
+            }
+        </div>
+        <p class="rl-cat-foot">@L["Yorumların %{0} kadarı misafirlere gösteriliyor.", reviews.Count > 0 ? (int)Math.Round(100.0 * publishedCount / reviews.Count) : 0]</p>
+    </article>
+    <article class="rl-panel">
+        <div class="rl-panel-head"><h2>@L["En Beğenilen Konaklamalar"]</h2><span>@L["Ortalama puan#2"]</span></div>
+        @if (tops.Any())
+        {
+            <ol class="rl-tops">
+                @{
+                    var rank = 0;
+                }
+                @foreach (var (houseId, title, houseAvg, count) in tops)
+                {
+                    rank++;
+                    <li class="rl-top">
+                        <span class="rl-rank">@rank</span>
+                        <div class="rl-top-name"><b title="@title">@title</b><small>@count @L["yorum#2"]</small></div>
+                        <div class="rl-top-score">
+                            <b><svg viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><path d="M12 2.8l2.8 5.8 6.3.9-4.6 4.4 1.1 6.3L12 17.2l-5.6 3 1.1-6.3L2.9 9.5l6.3-.9z" /></svg>@houseAvg.ToString("0.0", tr)</b>
+                            <small>/ 5</small>
+                        </div>
+                    </li>
+                }
+            </ol>
+        }
+        else
+        {
+            <p class="rl-panel-empty">@L["Henüz yayında yorum yok."]</p>
+        }
+    </article>
+</section>
+<section class="rl-panel ai-panel" id="aiPanel" aria-labelledby="aiTitle">
+    @Html.AntiForgeryToken()
+    <div class="ai-head">
+        <div>
+            <h2 id="aiTitle"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"><path d="M12 3l1.8 4.7L18.5 9.5l-4.7 1.8L12 16l-1.8-4.7L5.5 9.5l4.7-1.8z" /><path d="M19 15l.8 2.2L22 18l-2.2.8L19 21l-.8-2.2L16 18l2.2-.8z" /></svg>@L["Yapay Zekâ Yorum Analizi"]</h2>
+            <p>@L["Yorumlardaki duyguyu, öne çıkan şikâyetleri ve iyileştirme önerilerini özetler. Müşteri adı ve iletişim bilgisi gönderilmez."]</p>
+        </div>
+        <div class="ai-actions">
+            <button type="button" class="btn btn-accent" id="aiRun">@L["Analiz Et"]</button>
+            <button type="button" class="btn btn-ghost" id="aiRefresh" hidden>@L["Yeniden Analiz Et"]</button>
+        </div>
+    </div>
+    <div class="ai-status" id="aiStatus" role="status" aria-live="polite"></div>
+    <div class="ai-result" id="aiResult" hidden>
+        <p class="ai-summary" id="aiSummary"></p>
+        <div class="ai-sentiment" aria-hidden="true"><i class="pos" id="aiPos"></i><i class="neu" id="aiNeu"></i><i class="neg" id="aiNeg"></i></div>
+        <p class="ai-legend" id="aiLegend"></p>
+        <div class="ai-grid">
+            <div><h3>@L["Öne Çıkan Şikâyetler"]</h3><ul id="aiComplaints"></ul></div>
+            <div><h3>@L["Güçlü Yönler"]</h3><ul id="aiStrengths"></ul></div>
+            <div><h3>@L["İyileştirme Önerileri"]</h3><ul id="aiSuggestions"></ul></div>
+        </div>
+        <p class="ai-meta" id="aiMeta"></p>
+    </div>
+</section>
+<style>
+    .ai-panel { margin-bottom: 24px }
+    .ai-head { display: flex; justify-content: space-between; gap: 16px; align-items: flex-start; flex-wrap: wrap }
+    .ai-head h2 { display: flex; align-items: center; gap: 8px; font-size: 15.5px; font-weight: 700 }
+    .ai-head h2 svg { width: 18px; height: 18px; color: var(--accent) }
+    .ai-head p { margin-top: 4px; font-size: 13px; color: var(--muted); max-width: 640px }
+    .ai-actions { display: flex; gap: 8px }
+    .ai-status { margin-top: 12px; font-size: 13.5px; color: var(--muted) }
+    .ai-status.is-error { color: var(--danger-tx) }
+    .ai-summary { margin-top: 14px; font-size: 14.5px; line-height: 1.6 }
+    .ai-sentiment { display: flex; height: 10px; border-radius: 999px; overflow: hidden; margin-top: 14px; background: #EEF0F3 }
+    .ai-sentiment .pos { background: #3E9C6B } .ai-sentiment .neu { background: #C9CDD3 } .ai-sentiment .neg { background: #C2554D }
+    .ai-legend { margin-top: 6px; font-size: 12.5px; color: var(--muted) }
+    .ai-grid { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 18px; margin-top: 18px }
+    .ai-grid h3 { font-size: 13.5px; font-weight: 700; margin-bottom: 8px }
+    .ai-grid ul { margin: 0; padding-left: 18px; display: grid; gap: 8px; font-size: 13.5px; line-height: 1.5 }
+    .ai-grid li small { display: block; color: var(--muted) }
+    .ai-meta { margin-top: 14px; font-size: 12px; color: var(--muted) }
+    @@media (max-width: 900px) { .ai-grid { grid-template-columns: 1fr } }
+</style>
+<script>
+    (() => {
+        const T = @Json.Serialize(new { loading = L["Yorumlar analiz ediliyor…"].Value, failed = L["Analiz şu an yapılamadı."].Value, positive = L["Olumlu#2"].Value, neutral = L["Nötr"].Value, negative = L["Olumsuz"].Value, meta = L["{0} yorum analiz edildi · {1}"].Value, mentions = L["{0} yorumda geçiyor"].Value });
+        const $ = s => document.getElementById(s);
+        const esc = s => String(s ?? "").replace(/[&<>"']/g, c => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" }[c]));
+        const token = document.querySelector('#aiPanel input[name="__RequestVerificationToken"]').value;
+        async function run(refresh) {
+            $("aiRun").disabled = $("aiRefresh").disabled = true;
+            $("aiStatus").className = "ai-status"; $("aiStatus").textContent = T.loading;
+            try {
+                const body = new URLSearchParams({ refresh: String(refresh), __RequestVerificationToken: token });
+                const res = await fetch("@Url.Action("AiInsights", "Review")", { method: "POST", body });
+                const json = await res.json();
+                if (!json.ok) throw new Error(json.error || T.failed);
+                show(json.data);
+                $("aiStatus").textContent = "";
+            } catch (e) {
+                $("aiStatus").className = "ai-status is-error";
+                $("aiStatus").textContent = e.message && e.message !== "Failed to fetch" ? e.message : T.failed;
+            } finally {
+                $("aiRun").disabled = $("aiRefresh").disabled = false;
+            }
+        }
+        function show(d) {
+            $("aiSummary").textContent = d.summary;
+            $("aiPos").style.width = d.positivePercent + "%"; $("aiNeu").style.width = d.neutralPercent + "%"; $("aiNeg").style.width = d.negativePercent + "%";
+            $("aiLegend").textContent = `${T.positive} ${d.positivePercent}% · ${T.neutral} ${d.neutralPercent}% · ${T.negative} ${d.negativePercent}%`;
+            $("aiComplaints").innerHTML = d.complaints.map(c => `<li><b>${esc(c.title)}</b><small>${esc(c.detail)}${c.count ? " · " + esc(T.mentions.replace("{0}", c.count)) : ""}</small></li>`).join("");
+            $("aiStrengths").innerHTML = d.strengths.map(s => `<li>${esc(s)}</li>`).join("");
+            $("aiSuggestions").innerHTML = d.suggestions.map(s => `<li>${esc(s)}</li>`).join("");
+            $("aiMeta").textContent = T.meta.replace("{0}", d.analyzedCount).replace("{1}", new Date(d.generatedAt).toLocaleString(document.documentElement.lang || "tr"));
+            $("aiResult").hidden = false; $("aiRun").hidden = true; $("aiRefresh").hidden = false;
+        }
+        $("aiRun").addEventListener("click", () => run(false));
+        $("aiRefresh").addEventListener("click", () => run(true));
+    })();
+</script>
+<section class="card" aria-labelledby="reviewListTitle">
+    <div class="card-head">
+        <h2 id="reviewListTitle">@L["Misafir Yorumları#2"] <span class="count-chip" id="resultCount">@reviews.Count</span></h2>
+        <span class="meta" id="sortMeta">@L["En yeni yorumlar üstte"]</span>
+    </div>
+
+    <div class="rl-tabs" role="tablist" aria-label="@L["Değerlendirme durumu"]">
+        <button type="button" class="rl-tab" role="tab" data-tab="all" aria-selected="true">@L["Tümü"] <span class="count-chip">@reviews.Count</span></button>
+        <button type="button" class="rl-tab" role="tab" data-tab="published" aria-selected="false">@L["Yayında"] <span class="count-chip">@publishedCount</span></button>
+        <button type="button" class="rl-tab" role="tab" data-tab="pending" aria-selected="false">@L["Onay Bekleyen"] <span class="count-chip @(pendingCount > 0 ? "is-alert" : "")">@pendingCount</span></button>
+        <button type="button" class="rl-tab" role="tab" data-tab="hidden" aria-selected="false">@L["Gizli"] <span class="count-chip">@hiddenCount</span></button>
+    </div>
+
+    @if (reviews.Any())
+    {
+        <div class="rl-tools">
+            <label class="rl-search">
+                <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"><circle cx="11" cy="11" r="6.5" /><path d="M20 20l-4.2-4.2" /></svg>
+                <input type="search" id="reviewSearch" placeholder="@L["Yorum, konaklama, bölge veya müşteri ara…"]" aria-label="@L["Yorumlarda ara"]" autocomplete="off" />
+            </label>
+            <select class="rl-select" id="ratingFilter" aria-label="@L["Puana göre filtrele"]">
+                <option value="">@L["Tüm puanlar"]</option>
+                <option value="5">@L["5 yıldız"]</option>
+                <option value="4">@L["4 yıldız"]</option>
+                <option value="3">@L["3 yıldız"]</option>
+                <option value="2">@L["2 yıldız"]</option>
+                <option value="1">@L["1 yıldız"]</option>
+            </select>
+            <select class="rl-select" id="sortSelect" aria-label="@L["Sıralama"]">
+                <option value="newest">@L["En yeni"]</option>
+                <option value="oldest">@L["En eski"]</option>
+                <option value="high">@L["En yüksek puan#2"]</option>
+                <option value="low">@L["En düşük puan"]</option>
+            </select>
+            <span class="rl-meta" id="visibleMeta"><b>@reviews.Count</b> @L["yorum gösteriliyor"]</span>
+        </div>
+    }
+
+    @if (!reviews.Any())
+    {
+        <div class="rl-empty">
+            <b>@L["Henüz değerlendirme yok"]</b>
+            @L["Misafirler yorum bıraktığında burada listelenir."] <a asp-action="CreateReview">@L["İlk değerlendirmeyi ekleyin"]</a>.
+        </div>
+    }
+    else
+    {
+        <ul class="rl-list" id="reviewList">
+            @foreach (var item in reviews)
+            {
+                var tab = TabOf(item);
+                var rating = Math.Clamp(item.Rating, 0, 5);
+                var isLong = (item.Comment ?? "").Length > 180;
+                var date = Local(item.CreatedDate);
+
+                <li class="rl-item @(tab == "pending" ? "is-pending" : "") @(tab == "hidden" ? "is-hidden" : "")"
+                    data-tab="@tab"
+                    data-rating="@rating"
+                    data-date="@date.ToString("yyyy-MM-ddTHH:mm:ss", CultureInfo.InvariantCulture)"
+                    data-search="@($"{item.Comment} {item.HouseTitle} {item.DistrictName} {item.CustomerName}")">
+
+                    @if (string.IsNullOrWhiteSpace(item.CustomerImageUrl))
+                    {
+                        <span class="rl-avatar" aria-hidden="true">
+                            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="8" r="3.5" /><path d="M5 20c1.2-3.6 3.8-5.4 7-5.4s5.8 1.8 7 5.4" /></svg>
+                        </span>
+                    }
+                    else
+                    {
+                        <span class="rl-avatar" aria-hidden="true" style="background:url('@item.CustomerImageUrl') center/cover"></span>
+                    }
+
+                    <div>
+                        <div class="rl-head">
+                            <div class="rl-who">
+                                <b>@item.CustomerName@(string.IsNullOrWhiteSpace(item.CustomerCountry) ? "" : $" · {L[item.CustomerCountry]}")</b>
+                                <small>@item.HouseTitle · @item.DistrictName</small>
+                            </div>
+                            <div class="rl-side">
+                                <span class="rl-time" title="@date.ToString("dd.MM.yyyy HH:mm", tr)">@date.ToString("d MMM yyyy", tr)</span>
+                                <span class="badge @BadgeOf(item.Status)">@L[ReviewStatuses.Label(item.Status)]</span>
+                                @if (item.Status != ReviewStatuses.Hidden)
+                                {
+                                    <span class="rl-chip is-on"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M2.5 12S6 5.5 12 5.5 21.5 12 21.5 12 18 18.5 12 18.5 2.5 12 2.5 12z" /><circle cx="12" cy="12" r="2.8" /></svg>@L["Yayında"]</span>
+                                }
+                                else
+                                {
+                                    <span class="rl-chip is-off"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M3 3l18 18M10.6 5.6A9.6 9.6 0 0112 5.5c6 0 9.5 6.5 9.5 6.5a17 17 0 01-2.6 3.4M6.5 7.5C3.9 9.3 2.5 12 2.5 12S6 18.5 12 18.5c1.7 0 3.2-.5 4.5-1.2" /></svg>@L["Gizli"]</span>
+                                }
+                            </div>
+                        </div>
+
+                        <div class="rl-main">
+                            <div class="rl-rating">
+                                <span class="rl-stars" aria-label="@L["5 üzerinden {0} puan", rating]">
+                                    @for (var i = 1; i <= 5; i++)
+                                    {
+                                        <svg class="@(i <= rating ? "on" : "off")" viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><path d="M12 2.8l2.8 5.8 6.3.9-4.6 4.4 1.1 6.3L12 17.2l-5.6 3 1.1-6.3L2.9 9.5l6.3-.9z" /></svg>
+                                    }
+                                </span>
+                                <span class="num @(rating <= 2 ? "is-low" : "")">@rating,0</span>
+                            </div>
+                            <p class="rl-text @(isLong ? "is-clamped" : "")">@(string.IsNullOrWhiteSpace(item.Comment) ? "—" : item.Comment)</p>
+                            @if (isLong)
+                            {
+                                <button type="button" class="rl-more" data-more aria-expanded="false">@L["Devamını oku"]</button>
+                            }
+                        </div>
+
+                        <div class="rl-actions">
+                            @if (item.Status != ReviewStatuses.Approved)
+                            {
+                                <form asp-action="SetStatus" asp-route-id="@item.ReviewId" method="post">
+                                    <input type="hidden" name="status" value="@ReviewStatuses.Approved" />
+                                    <button type="submit" class="rl-btn">
+                                        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M5 12.5l4.5 4.5L19 7.5" /></svg>
+                                        @L["Onayla"]
+                                    </button>
+                                </form>
+                            }
+                            @if (item.Status != ReviewStatuses.Hidden)
+                            {
+                                <form asp-action="SetStatus" asp-route-id="@item.ReviewId" method="post">
+                                    <input type="hidden" name="status" value="@ReviewStatuses.Hidden" />
+                                    <button type="submit" class="rl-btn">
+                                        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M3 3l18 18M10.6 5.6A9.7 9.7 0 0112 5.5c6 0 9.5 6.5 9.5 6.5a17 17 0 01-2.8 3.6M6.3 7.3C3.9 9 2.5 12 2.5 12s3.5 6.5 9.5 6.5c1.6 0 3-.4 4.2-1" /></svg>
+                                        @L["Gizle"]
+                                    </button>
+                                </form>
+                            }
+                            @if (item.Status != ReviewStatuses.Pending)
+                            {
+                                <form asp-action="SetStatus" asp-route-id="@item.ReviewId" method="post">
+                                    <input type="hidden" name="status" value="@ReviewStatuses.Pending" />
+                                    <button type="submit" class="rl-btn">
+                                        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="8.5" /><path d="M12 7.5V12l3 2" /></svg>
+                                        @L["Beklemeye al"]
+                                    </button>
+                                </form>
+                            }
+                            <form asp-action="DeleteReview" asp-route-id="@item.ReviewId" method="post">
+                                <button type="submit" class="rl-btn is-danger" data-confirm>
+                                    <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M4.5 7h15M9.5 7V4.5h5V7M6.5 7l1 13h9l1-13M10 11v5.5M14 11v5.5" /></svg>
+                                    @L["Sil"]
+                                </button>
+                            </form>
+                        </div>
+                    </div>
+                </li>
+            }
+        </ul>
+
+        <div class="rl-empty" id="noMatch" hidden>
+            <b>@L["Eşleşen değerlendirme bulunamadı"]</b>
+            @L["Arama, puan veya sekme seçimini değiştirerek tekrar deneyin."]
+        </div>
+    }
+
+    <div class="rl-foot">@L["Toplam"] <b>@reviews.Count</b> @L["değerlendirme"]</div>
+</section>
+
+
+<style>
+    .rl-actions form {
+        display: inline
+    }
+
+    .toast.is-error {
+        background: var(--danger-tx)
+    }
+</style>
+<div class="toast @(errorMessage != null ? "is-error" : "")" id="toast" role="status" aria-live="polite">
+    <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M5 12.5l4.5 4.5L19 7.5" /></svg>
+    <span id="toastText"></span>
+</div>
+
+@await Component.InvokeAsync("_ReviewScriptsComponentPartial")
+
+<script>
+
+    (function () {
+        var message = @Json.Serialize(successMessage ?? errorMessage);
+        if (!message) return;
+        document.getElementById("toastText").textContent = message;
+        var toast = document.getElementById("toast");
+        toast.classList.add("is-visible");
+        setTimeout(function () { toast.classList.remove("is-visible"); }, 4000);
+    })();
+</script>

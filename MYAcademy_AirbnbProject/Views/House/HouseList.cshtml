@@ -1,0 +1,318 @@
+﻿@using System.Globalization
+@using MYAcademy_AirbnbProject.Dtos.HouseDtos
+@using MYAcademy_AirbnbProject.Helpers
+@model List<ResultHouseWithDetailsDto>
+@{
+    ViewData["Title"] = "Konaklamalar";
+    Layout = "~/Views/AdminLayout/Index.cshtml";
+    var houses = Model ?? new List<ResultHouseWithDetailsDto>();
+
+    var tr = CultureInfo.CurrentCulture;
+    var inv = CultureInfo.InvariantCulture; 
+    string Money(decimal v) => v.ToString("N0", tr) + " €";
+    var publishedCount = houses.Count(x => x.IsPublished);
+    var featuredCount = houses.Count(x => x.IsFeatured);
+    var averagePrice = houses.Any() ? Math.Round(houses.Average(x => x.PricePerNight), 0) : 0;
+    var totalRevenue = houses.Sum(x => x.Revenue);
+    var topHouse = houses.Where(x => x.Revenue > 0).OrderByDescending(x => x.Revenue).FirstOrDefault();
+    var categoryNames = houses.Select(x => x.CategoryName).Distinct().OrderBy(x => x, StringComparer.Create(tr, true)).ToList();
+    var districtNames = houses.Select(x => x.DistrictName).Distinct().OrderBy(x => x, StringComparer.Create(tr, true)).ToList();
+    var successMessage = TempData["Success"] as string;
+    var errorMessage = TempData["Error"] as string;
+}
+
+<style>
+
+    [hidden] { display: none !important }
+    .stats.stats-4 { grid-template-columns: repeat(4,minmax(0,1fr)) }
+    .ic-house { background: #EEF1F5; color: var(--navy) }
+    .ic-feat { background: var(--warning-bg); color: var(--warning-tx) }
+    .ic-price { background: #EEF4F8; color: #3E6E8E }
+    .ic-rev { background: var(--accent-soft); color: var(--accent-dark) }
+
+    .h-table { width: 100%; border-collapse: collapse; min-width: 1100px }
+    .h-table th { background: #FAFBFC; text-align: left; font-size: 12.5px; font-weight: 600; color: var(--muted); padding: 10px; border-bottom: 1px solid var(--line); white-space: nowrap }
+    .h-table td { padding: 12px 10px; border-bottom: 1px solid var(--line-soft); font-size: 14px; vertical-align: middle }
+    .h-table tr:last-child td { border-bottom: 0 }
+    .h-table th:first-child, .h-table td:first-child { padding-left: 20px }
+    .h-table th:last-child, .h-table td:last-child { padding-right: 16px; text-align: right }
+    .h-table tr.is-draft .h-house { opacity: .6 }
+
+    .h-house { display: flex; align-items: center; gap: 12px; min-width: 260px }
+    .h-thumb { width: 64px; height: 48px; border-radius: 8px; background: #EEF0F3 center/cover no-repeat; flex: none }
+    .h-house b { display: block; font-weight: 600; line-height: 1.3 }
+    .h-house small { display: block; font-size: 12.5px; color: var(--muted); max-width: 260px; white-space: nowrap; overflow: hidden; text-overflow: ellipsis }
+    .h-cat { display: inline-flex; align-items: center; gap: 6px; white-space: nowrap }
+    .h-cat svg { width: 16px; height: 16px; color: var(--accent-dark) }
+    .h-sub { display: block; font-size: 12.5px; color: var(--muted) }
+    .h-num { font-variant-numeric: tabular-nums; white-space: nowrap }
+    .h-rating { display: inline-flex; align-items: center; gap: 4px; font-weight: 600; white-space: nowrap }
+    .h-rating svg { width: 14px; height: 14px; color: var(--accent) }
+    .h-badges { display: flex; flex-direction: column; align-items: flex-start; gap: 4px }
+
+    .actions { display: inline-flex; align-items: center; gap: 6px }
+    .actions form { display: inline }
+    .btn-sm { height: 32px; padding: 0 10px; font-size: 13px; gap: 6px }
+    .btn-sm svg { width: 15px; height: 15px }
+    .btn-icon { width: 32px; padding: 0; justify-content: center }
+    .btn-icon.is-on { color: var(--accent-dark); border-color: #EBD3AE; background: var(--accent-soft) }
+    .btn[disabled] { opacity: .45; cursor: not-allowed }
+    .f-field.f-sort .select { width: 190px }
+    .toast.is-error { background: var(--danger-tx) }
+
+    @@media (max-width:1100px) {
+        .stats.stats-4 { grid-template-columns: repeat(2,minmax(0,1fr)) }
+    }
+</style>
+<section class="page-head">
+    <div>
+        <h1>@L["Konaklamalar"]</h1>
+        <p>@L["Milano'daki konaklamaları yönetin; yayına alın, öne çıkarın ve performanslarını izleyin."]</p>
+    </div>
+    <div class="page-actions">
+        <a class="btn btn-accent" asp-action="CreateHouse">
+            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round"><path d="M12 5v14M5 12h14" /></svg>
+            @L["Yeni Konaklama"]
+        </a>
+    </div>
+</section>
+<section class="stats stats-4" aria-label="@L["Konaklama özeti"]">
+    <article class="stat">
+        <div class="stat-top">
+            <span class="stat-icon ic-house"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"><path d="M3.5 11L12 4l8.5 7M5.5 9.5V20h13V9.5M10 20v-5h4v5" /></svg></span>
+            <span class="stat-label">@L["Toplam Konaklama"]</span>
+        </div>
+        <div class="stat-value">@houses.Count</div>
+        <p class="stat-note"><b>@publishedCount</b> @L["yayında ·"] <b>@(houses.Count - publishedCount)</b> @L["taslak#2"]</p>
+    </article>
+    <article class="stat">
+        <div class="stat-top">
+            <span class="stat-icon ic-feat"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linejoin="round"><path d="M12 3.5l2.6 5.3 5.9.9-4.3 4.1 1 5.8L12 16.9l-5.2 2.7 1-5.8-4.3-4.1 5.9-.9z" /></svg></span>
+            <span class="stat-label">@L["Öne Çıkan"]</span>
+        </div>
+        <div class="stat-value">@featuredCount</div>
+        <p class="stat-note">@L["Ana sayfada gösterilen konaklama"]</p>
+    </article>
+    <article class="stat">
+        <div class="stat-top">
+            <span class="stat-icon ic-price"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"><rect x="3" y="6" width="18" height="12" rx="2" /><circle cx="12" cy="12" r="2.5" /></svg></span>
+            <span class="stat-label">@L["Ort. Gecelik Fiyat"]</span>
+        </div>
+        <div class="stat-value">@averagePrice.ToString("N0", tr)<small>€</small></div>
+        <p class="stat-note">@if (houses.Any()) { <text><b>@Money(houses.Min(x => x.PricePerNight))</b> – <b>@Money(houses.Max(x => x.PricePerNight))</b> @L["arası"]</text> }</p>
+    </article>
+    <article class="stat">
+        <div class="stat-top">
+            <span class="stat-icon ic-rev"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"><path d="M4 17l5-5 4 4 7-7M15 9h5v5" /></svg></span>
+            <span class="stat-label">@L["Toplam Gelir"]</span>
+        </div>
+        <div class="stat-value">@Money(totalRevenue)</div>
+        <p class="stat-note">@if (topHouse != null) { <text>@L["En çok:"] <b>@topHouse.Title</b></text> } else { <text>@L["Henüz ödenmiş rezervasyon yok"]</text> }</p>
+    </article>
+</section>
+<section class="card" aria-labelledby="hListTitle">
+    <div class="card-head">
+        <h2 id="hListTitle">@L["Tüm Konaklamalar"] <span class="count-chip" id="hCount">@houses.Count</span></h2>
+    </div>
+
+    <form class="filters" id="hFilters" role="search" onsubmit="return false">
+        <div class="f-field f-search">
+            <label for="hSearch">@L["Ara"]</label>
+            <input type="search" class="input" id="hSearch" placeholder="@L["Başlık veya adres"]" autocomplete="off">
+        </div>
+        <div class="f-field">
+            <label for="hCategory">@L["Kategori"]</label>
+            <select class="select" id="hCategory">
+                <option value="">@L["Tümü"]</option>
+                @foreach (var c in categoryNames) { <option>@c</option> }
+            </select>
+        </div>
+        <div class="f-field">
+            <label for="hDistrict">@L["Bölge"]</label>
+            <select class="select" id="hDistrict">
+                <option value="">@L["Tümü"]</option>
+                @foreach (var d in districtNames) { <option>@d</option> }
+            </select>
+        </div>
+        <div class="f-field">
+            <label for="hStatus">@L["Durum"]</label>
+            <select class="select" id="hStatus">
+                <option value="">@L["Tümü"]</option>
+                <option value="published">@L["Yayında"]</option>
+                <option value="draft">@L["Taslak"]</option>
+                <option value="featured">@L["Öne çıkan#2"]</option>
+            </select>
+        </div>
+        <div class="f-field f-sort">
+            <label for="hSort">@L["Sıralama"]</label>
+            <select class="select" id="hSort">
+                <option value="order">@L["En yeni"]</option>
+                <option value="priceAsc">@L["Fiyat (artan)"]</option>
+                <option value="priceDesc">@L["Fiyat (azalan)"]</option>
+                <option value="revenue">@L["Gelir (yüksekten)"]</option>
+                <option value="rating">@L["Puan (yüksekten)"]</option>
+            </select>
+        </div>
+        <div class="f-actions">
+            <button type="reset" class="btn btn-ghost">@L["Temizle"]</button>
+        </div>
+    </form>
+
+    <div style="overflow-x:auto">
+        <table class="h-table">
+            <thead>
+                <tr>
+                    <th scope="col">@L["Konaklama#2"]</th>
+                    <th scope="col">@L["Kategori / Bölge"]</th>
+                    <th scope="col">@L["Gecelik#2"]</th>
+                    <th scope="col">@L["Kapasite"]</th>
+                    <th scope="col">@L["Rezervasyon"]</th>
+                    <th scope="col">@L["Puan#2"]</th>
+                    <th scope="col">@L["Durum"]</th>
+                    <th scope="col">@L["İşlemler"]</th>
+                </tr>
+            </thead>
+            <tbody id="hTbody">
+                @foreach (var (h, i) in houses.Select((h, i) => (h, i)))
+                {
+                    var hasHistory = h.ReservationCount > 0 || h.ReviewCount > 0;
+                    <tr class="@(h.IsPublished ? "" : "is-draft")"
+                        data-search="@h.Title @h.Address" data-category="@h.CategoryName" data-district="@h.DistrictName"
+                        data-published="@(h.IsPublished ? 1 : 0)" data-featured="@(h.IsFeatured ? 1 : 0)" data-order="@i"
+                        data-price="@h.PricePerNight.ToString(inv)" data-revenue="@h.Revenue.ToString(inv)" data-rating="@h.AverageRating.ToString(inv)">
+                        <td>
+                            <div class="h-house">
+                                <span class="h-thumb" style="@(string.IsNullOrWhiteSpace(h.ImageUrl) ? "" : $"background-image:url('{h.ImageUrl}')")"></span>
+                                <div>
+                                    <b>@h.Title</b>
+                                    <small>@h.Address</small>
+                                </div>
+                            </div>
+                        </td>
+                        <td>
+                            <span class="h-cat"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round">@Html.Raw(CategoryIcons.Svg(h.CategoryIcon))</svg>@h.CategoryName</span>
+                            <span class="h-sub">@h.DistrictName · @h.AmenityNames.Count @L["olanak#2"]</span>
+                        </td>
+                        <td class="h-num"><b>@Money(h.PricePerNight)</b></td>
+                        <td class="h-num">
+                            @h.GuestCapacity @L["misafir"]
+                            <span class="h-sub">@h.BedroomCount @L["oda ·"] @h.BathroomCount @L["banyo ·"] @h.SquareMeters m²</span>
+                        </td>
+                        <td class="h-num">
+                            @h.ReservationCount
+                            <span class="h-sub">@(h.Revenue > 0 ? Money(h.Revenue) : "—")</span>
+                        </td>
+                        <td>
+                            @if (h.ReviewCount > 0)
+                            {
+                                <span class="h-rating"><svg viewBox="0 0 24 24" fill="currentColor"><path d="M12 3.5l2.6 5.3 5.9.9-4.3 4.1 1 5.8L12 16.9l-5.2 2.7 1-5.8-4.3-4.1 5.9-.9z" /></svg>@h.AverageRating.ToString("0.0", tr)</span>
+                                <span class="h-sub">@h.ReviewCount @L["yorum#2"]</span>
+                            }
+                            else
+                            {
+                                <span style="color:#9CA3AF">—</span>
+                            }
+                        </td>
+                        <td>
+                            <div class="h-badges">
+                                <span class="badge @(h.IsPublished ? "b-ok" : "b-done")">@(h.IsPublished ? L["Yayında"].Value : L["Taslak"].Value)</span>
+                                @if (h.IsFeatured)
+                                {
+                                    <span class="badge b-wait">@L["Öne çıkan#2"]</span>
+                                }
+                            </div>
+                        </td>
+                        <td>
+                            <div class="actions">
+                                <a class="btn btn-ghost btn-sm" asp-action="UpdateHouse" asp-route-id="@h.HouseId">@L["Düzenle"]</a>
+                                <form asp-action="ToggleFeatured" asp-route-id="@h.HouseId" method="post">
+                                    <button type="submit" class="btn btn-ghost btn-sm btn-icon @(h.IsFeatured ? "is-on" : "")" title="@(h.IsFeatured ? L["Öne çıkarmayı kaldır"].Value : L["Öne çıkar"].Value)" aria-label="@(h.IsFeatured ? L["Öne çıkarmayı kaldır"].Value : L["Öne çıkar"].Value)">
+                                        <svg viewBox="0 0 24 24" fill="@(h.IsFeatured ? "currentColor" : "none")" stroke="currentColor" stroke-width="1.9" stroke-linejoin="round"><path d="M12 3.5l2.6 5.3 5.9.9-4.3 4.1 1 5.8L12 16.9l-5.2 2.7 1-5.8-4.3-4.1 5.9-.9z" /></svg>
+                                    </button>
+                                </form>
+                                <form asp-action="TogglePublished" asp-route-id="@h.HouseId" method="post">
+                                    <button type="submit" class="btn btn-ghost btn-sm btn-icon" title="@(h.IsPublished ? L["Yayından kaldır"].Value : L["Yayına al"].Value)" aria-label="@(h.IsPublished ? L["Yayından kaldır"].Value : L["Yayına al"].Value)">
+                                        @if (h.IsPublished)
+                                        {
+                                            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"><path d="M2.5 12s3.5-6.5 9.5-6.5 9.5 6.5 9.5 6.5-3.5 6.5-9.5 6.5S2.5 12 2.5 12z" /><circle cx="12" cy="12" r="2.8" /></svg>
+                                        }
+                                        else
+                                        {
+                                            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"><path d="M3 3l18 18M10.6 5.6A9.7 9.7 0 0112 5.5c6 0 9.5 6.5 9.5 6.5a17 17 0 01-2.8 3.6M6.3 7.3C3.9 9 2.5 12 2.5 12s3.5 6.5 9.5 6.5c1.6 0 3-.4 4.2-1" /></svg>
+                                        }
+                                    </button>
+                                </form>
+                                <form asp-action="DeleteHouse" asp-route-id="@h.HouseId" method="post" data-confirm="@h.Title">
+                                    <button type="submit" class="btn btn-danger btn-sm btn-icon" @(hasHistory ? "disabled" : null)
+                                            title="@(hasHistory ? L["Rezervasyonu veya yorumu olan konaklama silinemez"].Value : L["Sil"].Value)" aria-label="@L["Sil"]">
+                                        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"><path d="M4.5 7h15M9.5 7V4.5h5V7M6.5 7l1 12.5h9l1-12.5" /></svg>
+                                    </button>
+                                </form>
+                            </div>
+                        </td>
+                    </tr>
+                }
+            </tbody>
+        </table>
+    </div>
+
+    <div class="empty" id="hEmpty" @(houses.Any() ? "hidden" : null)>
+        <h3>@L["Konaklama bulunamadı"]</h3>
+        <p>@L["Arama ve filtre kriterlerinizi değiştirerek tekrar deneyebilirsiniz."]</p>
+    </div>
+</section>
+<div class="toast @(errorMessage != null ? "is-error" : "")" id="toast" role="status" aria-live="polite">
+    <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M5 12.5l4.5 4.5L19 7.5" /></svg>
+    <span id="toastText"></span>
+</div>
+
+<script>window.I18N = Object.assign(window.I18N || {}, @Json.Serialize(new[] { "\" silinsin mi? Bu işlem geri alınamaz." }.ToDictionary(k => k, k => L[k].Value)));</script>
+<script>
+    var _t = window._t || (window._t = k => (window.I18N && window.I18N[k]) || k);
+    (() => {
+        "use strict";
+        const $ = s => document.querySelector(s);
+        const num = v => parseFloat(v) || 0;
+        const norm = s => (s || "").toLocaleLowerCase("tr").normalize("NFD").replace(/[\u0300-\u036f]/g, "");
+        const sorters = {
+            order: (a, b) => num(a.dataset.order) - num(b.dataset.order),
+            priceAsc: (a, b) => num(a.dataset.price) - num(b.dataset.price),
+            priceDesc: (a, b) => num(b.dataset.price) - num(a.dataset.price),
+            revenue: (a, b) => num(b.dataset.revenue) - num(a.dataset.revenue),
+            rating: (a, b) => num(b.dataset.rating) - num(a.dataset.rating)
+        };
+        function render() {
+            const q = norm($("#hSearch").value.trim());
+            const cat = $("#hCategory").value, dist = $("#hDistrict").value, status = $("#hStatus").value;
+            const box = $("#hTbody");
+            let visible = 0;
+            [...box.children].sort(sorters[$("#hSort").value]).forEach(tr => {
+                box.appendChild(tr);
+                const d = tr.dataset;
+                const ok = (!q || norm(d.search).includes(q))
+                    && (!cat || d.category === cat)
+                    && (!dist || d.district === dist)
+                    && (!status || (status === "published" && d.published === "1")
+                                || (status === "draft" && d.published === "0")
+                                || (status === "featured" && d.featured === "1"));
+                tr.hidden = !ok;
+                if (ok) visible++;
+            });
+            $("#hCount").textContent = visible;
+            $("#hEmpty").hidden = visible > 0;
+        }
+
+        $("#hSearch").addEventListener("input", render);
+        ["#hCategory", "#hDistrict", "#hStatus", "#hSort"].forEach(s => $(s).addEventListener("change", render));
+        $("#hFilters").addEventListener("reset", () => setTimeout(render));
+        document.querySelectorAll("form[data-confirm]").forEach(f => f.addEventListener("submit", e => {
+            if (!confirm(`"${f.dataset.confirm}${_t("\" silinsin mi? Bu işlem geri alınamaz.")}`)) e.preventDefault();
+        }));
+        const message = @Json.Serialize(successMessage ?? errorMessage);
+        if (message) {
+            $("#toastText").textContent = message;
+            $("#toast").classList.add("is-visible");
+            setTimeout(() => $("#toast").classList.remove("is-visible"), 4000);
+        }
+    })();
+</script>

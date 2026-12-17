@@ -1,0 +1,190 @@
+﻿@using System.Globalization
+@using MYAcademy_AirbnbProject.Dtos.DistrictDtos
+@model CreateDistrictDto
+@{
+    ViewData["Title"] = "Yeni Bölge";
+    Layout = "~/Views/AdminLayout/Index.cshtml";
+    var sample = 45.4642.ToString(CultureInfo.CurrentCulture);
+    if (Model != null && Model.Latitude == 0 && Model.Longitude == 0)
+    {
+        Model.Latitude = 45.4642;
+        Model.Longitude = 9.19;
+    }
+}
+
+<partial name="_AdminFormStyles" />
+
+<section class="page-head">
+    <div>
+        <h1>@L["Yeni Bölge"]</h1>
+        <p>@L["Milano'da konaklamaların listeleneceği yeni bir bölge ekleyin."]</p>
+    </div>
+    <div class="page-actions">
+        <a class="cc-cancel" asp-action="DistrictList">@L["← Bölge Listesi"]</a>
+    </div>
+</section>
+
+<div class="cc-grid">
+    <form class="card" id="districtForm" asp-action="CreateDistrict" method="post" aria-labelledby="districtFormTitle">
+        <div class="card-head" style="padding-bottom:16px;border-bottom:1px solid var(--line)">
+            <h2 id="districtFormTitle">@L["Bölge Bilgileri"]</h2>
+            <span class="meta"><span style="color:var(--danger)">*</span> @L["zorunlu alan"]</span>
+        </div>
+
+        <div class="cc-body">
+            <div asp-validation-summary="ModelOnly" class="cc-err"></div>
+
+            <div class="cc-field">
+                <label asp-for="DistrictName">@L["Bölge Adı"]<span class="req">*</span></label>
+                <input asp-for="DistrictName" class="cc-input" placeholder="@L["Örn. Brera"]" maxlength="40" autocomplete="off" />
+                <span asp-validation-for="DistrictName" class="cc-err"></span>
+            </div>
+
+            <div class="cc-field">
+                <label asp-for="Description">@L["Açıklama"]</label>
+                <textarea asp-for="Description" class="cc-input" rows="4" maxlength="400" placeholder="@L["Bölgenin karakteri, öne çıkan yerleri ve kimlere uygun olduğu…"]"></textarea>
+                <div class="cc-hint">
+                    <span>@L["Bölge kartlarında ve ziyaretçi sayfasında gösterilir."]</span>
+                    <span><span id="descCount">0</span>/400</span>
+                </div>
+                <span asp-validation-for="Description" class="cc-err"></span>
+            </div>
+
+            <details class="cc-field" style="border:1px solid var(--line,#E5E7EB);border-radius:10px;padding:12px 14px"@(new[] { Model?.DescriptionEn, Model?.DescriptionIt }.Any(x => !string.IsNullOrWhiteSpace(x)) ? " open" : "")>
+                <summary style="cursor:pointer;font-weight:600">@L["Çeviriler (EN / IT)"]</summary>
+                <p class="cc-hint" style="margin:6px 0 0">@L["Boş bırakılan alanlarda Türkçe metin gösterilir."]</p>
+                <div class="cc-field" style="margin:12px 0 0">
+                    <label asp-for="DescriptionEn">@L["Açıklama (EN)"]</label>
+                    <textarea asp-for="DescriptionEn" class="cc-input" rows="3" maxlength="400"></textarea>
+                    <span asp-validation-for="DescriptionEn" class="cc-err"></span>
+                </div>
+                <div class="cc-field" style="margin:12px 0 0">
+                    <label asp-for="DescriptionIt">@L["Açıklama (IT)"]</label>
+                    <textarea asp-for="DescriptionIt" class="cc-input" rows="3" maxlength="400"></textarea>
+                    <span asp-validation-for="DescriptionIt" class="cc-err"></span>
+                </div>
+            </details>
+
+            <div class="cc-field">
+                <label asp-for="ImageUrl">@L["Kapak Görseli URL"]</label>
+                <input asp-for="ImageUrl" type="url" class="cc-input" placeholder="@L["https://…/brera.jpg"]" autocomplete="off" />
+                <span asp-validation-for="ImageUrl" class="cc-err"></span>
+            </div>
+
+            <div class="cc-row">
+                <div class="cc-field">
+                    <label asp-for="Latitude">@L["Enlem"]</label>
+                    <input asp-for="Latitude" type="text" inputmode="decimal" class="cc-input" placeholder="@sample" autocomplete="off" />
+                    <span asp-validation-for="Latitude" class="cc-err"></span>
+                </div>
+                <div class="cc-field">
+                    <label asp-for="Longitude">@L["Boylam"]</label>
+                    <input asp-for="Longitude" type="text" inputmode="decimal" class="cc-input" placeholder="@(9.19.ToString(CultureInfo.CurrentCulture))" autocomplete="off" />
+                    <span asp-validation-for="Longitude" class="cc-err"></span>
+                </div>
+            </div>
+            <div class="cc-hint" style="margin-top:-10px"><span>@L["Bölge haritasında kullanılır. Ondalık ayırıcı:"] <b>@sample</b> @L["biçiminde yazın."]</span></div>
+
+            <label class="cc-switch" for="IsActive">
+                <span>
+                    <b>@L["Aktif"]</b>
+                    <small>@L["Kapalıysa bölge ziyaretçi sitesinde listelenmez, sadece panelde görünür."]</small>
+                </span>
+                <input asp-for="IsActive" type="checkbox" role="switch" />
+            </label>
+
+            <label class="cc-switch" for="IsShowcase">
+                <span>
+                    <b>@L["Vitrinde göster"]</b>
+                    <small>@L["Ana sayfadaki \"Popüler bölgeler\" alanında listelenir."]</small>
+                </span>
+                <input asp-for="IsShowcase" type="checkbox" role="switch" />
+            </label>
+        </div>
+
+        <div class="cc-foot">
+            <div class="cc-foot-actions">
+                <a class="cc-cancel" asp-action="DistrictList">@L["Vazgeç"]</a>
+                <button type="submit" class="btn btn-accent">
+                    <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round"><path d="M12 5v14M5 12h14" /></svg>
+                    @L["Bölgeyi Oluştur"]
+                </button>
+            </div>
+        </div>
+    </form>
+
+    <aside class="cc-preview" aria-label="@L["Önizleme"]">
+        <div>
+            <div class="cc-pv-label">@L["Önizleme"]</div>
+            <div class="card cc-pv-card">
+                <div class="cc-pv-img" id="pvImgWrap">
+                    <img id="pvImg" alt="" />
+                    <div class="cc-pv-empty">
+                        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"><rect x="3.5" y="4.5" width="17" height="15" rx="2" /><circle cx="9" cy="10" r="1.8" /><path d="M20.5 15.5l-4.5-4.5-8 8.5" /></svg>
+                        <span id="pvImgText">@L["Görsel URL'si girildiğinde burada görünür"]</span>
+                    </div>
+                    <span class="cc-pv-badges" id="pvBadges"></span>
+                </div>
+                <div class="cc-pv-body">
+                    <h3 id="pvName">@L["Bölge adı#2"]</h3>
+                    <div class="cc-pv-meta">
+                        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M12 21s-6.5-5.6-6.5-11a6.5 6.5 0 0113 0c0 5.4-6.5 11-6.5 11z" /><circle cx="12" cy="10" r="2.3" /></svg>
+                        <span id="pvCoords">@L["Milano"]</span>
+                    </div>
+                    <p class="cc-pv-desc" id="pvDesc">@L["Açıklama burada görünecek."]</p>
+                </div>
+            </div>
+        </div>
+    </aside>
+</div>
+
+<script>window.I18N = Object.assign(window.I18N || {}, @Json.Serialize(new[] { "Aktif", "Açıklama burada görünecek.", "Bölge adı#2", "Geçerli bir http(s) adresi girin", "Görsel URL'si girildiğinde burada görünür", "Görsel yüklenemedi, adresi kontrol edin", "Milano", "Milano · ", "Pasif", "Yükleniyor…" }.ToDictionary(k => k, k => L[k].Value)));</script>
+<script>
+    var _t = window._t || (window._t = k => (window.I18N && window.I18N[k]) || k);
+    (function () {
+        var $ = function (id) { return document.getElementById(id); };
+        var nameIn = $("DistrictName"), descIn = $("Description"), imgIn = $("ImageUrl"),
+            latIn = $("Latitude"), lngIn = $("Longitude"), activeIn = $("IsActive"), showIn = $("IsShowcase");
+        var pvImg = $("pvImg"), pvWrap = $("pvImgWrap"), pvImgText = $("pvImgText");
+
+        function setText(input, target, fallback) {
+            var v = input.value.trim();
+            target.textContent = v || fallback;
+            target.classList.toggle("is-placeholder", !v);
+        }
+        var imgTimer;
+        function syncImg() {
+            var url = imgIn.value.trim();
+            if (!/^https?:\/\//i.test(url)) {
+                pvWrap.classList.remove("has-img");
+                pvImg.removeAttribute("src");
+                pvImgText.textContent = url ? _t("Geçerli bir http(s) adresi girin") : _t("Görsel URL'si girildiğinde burada görünür");
+                return;
+            }
+            pvImgText.textContent = _t("Yükleniyor…");
+            pvImg.src = url;
+        }
+        pvImg.addEventListener("load", function () { pvWrap.classList.add("has-img"); });
+        pvImg.addEventListener("error", function () {
+            pvWrap.classList.remove("has-img");
+            pvImgText.textContent = _t("Görsel yüklenemedi, adresi kontrol edin");
+        });
+
+        function syncPreview() {
+            setText(nameIn, $("pvName"), _t("Bölge adı#2"));
+            setText(descIn, $("pvDesc"), _t("Açıklama burada görünecek."));
+            $("descCount").textContent = descIn.value.length;
+            $("pvCoords").textContent = latIn.value && lngIn.value ? _t("Milano · ") + latIn.value + ", " + lngIn.value : _t("Milano");
+            $("pvBadges").innerHTML =
+                (activeIn.checked ? '<span class="badge b-ok">' + _t("Aktif") + '</span>' : '<span class="badge b-done">' + _t("Pasif") + '</span>') +
+                (showIn.checked ? '<span class="badge b-wait">Vitrinde</span>' : '');
+        }
+
+        [nameIn, descIn, latIn, lngIn].forEach(function (el) { el.addEventListener("input", syncPreview); });
+        [activeIn, showIn].forEach(function (el) { el.addEventListener("change", syncPreview); });
+        imgIn.addEventListener("input", function () { clearTimeout(imgTimer); imgTimer = setTimeout(syncImg, 400); });
+
+        syncImg();
+        syncPreview();
+    })();
+</script>

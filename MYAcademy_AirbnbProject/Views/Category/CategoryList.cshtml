@@ -1,0 +1,381 @@
+﻿@using Microsoft.AspNetCore.Html
+@using MYAcademy_AirbnbProject.Dtos.CategoryDtos
+@using MYAcademy_AirbnbProject.Helpers
+@model List<ResultCategoryWithStatsDto>
+@{
+    ViewData["Title"] = "Kategori Listesi";
+    Layout = "~/Views/AdminLayout/Index.cshtml";
+    var categories = Model ?? new List<ResultCategoryWithStatsDto>();
+
+    // İkon SVG'leri artık Helpers/CategoryIcons.cs içinde (formlarla ortak)
+    Func<string, IHtmlContent> Icon = key => Html.Raw(
+        "<svg viewBox='0 0 24 24' fill='none' stroke='currentColor' stroke-width='1.8' stroke-linecap='round' stroke-linejoin='round' aria-hidden='true'>"
+        + CategoryIcons.Svg(key)
+        + "</svg>");
+
+    var tr = System.Globalization.CultureInfo.CurrentCulture;
+    var showcaseCount = categories.Count(x => x.IsShowcase);
+    var houseTotal = categories.Sum(x => x.HouseCount);
+
+    // Controller'dan gelen bildirim (TempData)
+    var successMessage = TempData["Success"] as string;
+    var errorMessage = TempData["Error"] as string;
+
+    var rowNo = 0;
+}
+
+<style>
+
+    .cl-table {
+        min-width: 760px
+    }
+
+        .cl-table .c-no {
+            width: 64px;
+            color: var(--muted);
+            font-variant-numeric: tabular-nums
+        }
+
+        .cl-table .c-act {
+            width: 1%;
+            white-space: nowrap
+        }
+
+    .cl-cat {
+        display: flex;
+        align-items: center;
+        gap: 12px;
+        min-width: 0
+    }
+
+    .cl-icon {
+        width: 40px;
+        height: 40px;
+        border-radius: 10px;
+        display: grid;
+        place-items: center;
+        background: var(--accent-soft);
+        color: var(--accent-dark);
+        flex: none
+    }
+
+        .cl-icon svg {
+            width: 20px;
+            height: 20px
+        }
+
+    .cl-cat b {
+        display: block;
+        font-weight: 600
+    }
+
+    .cl-cat small {
+        display: block;
+        font-size: 12.5px;
+        color: var(--muted);
+        font-family: ui-monospace,SFMono-Regular,Menlo,Consolas,monospace
+    }
+
+    .cl-desc {
+        color: #4B5563;
+        max-width: 420px
+    }
+
+    .cl-actions {
+        display: flex;
+        justify-content: flex-end;
+        gap: 8px
+    }
+
+    .cl-btn {
+        display: inline-flex;
+        align-items: center;
+        gap: 6px;
+        height: 34px;
+        padding: 0 12px;
+        border-radius: var(--radius-s);
+        border: 1px solid var(--line);
+        background: #fff;
+        font-size: 13.5px;
+        font-weight: 600;
+        color: var(--text);
+        white-space: nowrap;
+        transition: background .15s,border-color .15s,color .15s
+    }
+
+        .cl-btn svg {
+            width: 16px;
+            height: 16px
+        }
+
+        .cl-btn:hover {
+            border-color: #C9CED6;
+            background: #FAFBFC
+        }
+
+        .cl-btn.is-danger {
+            color: var(--danger-tx);
+            border-color: #F2C4C2
+        }
+
+            .cl-btn.is-danger:hover {
+                background: var(--danger-bg);
+                border-color: var(--danger)
+            }
+
+    .cl-houses b {
+        display: block;
+        font-weight: 600;
+        font-variant-numeric: tabular-nums
+    }
+
+    .cl-houses small {
+        display: block;
+        font-size: 12.5px;
+        color: var(--muted)
+    }
+
+    .cl-status {
+        display: flex;
+        flex-wrap: wrap;
+        gap: 6px
+    }
+
+    .cl-actions form {
+        display: inline
+    }
+
+    .cl-btn.is-icon {
+        width: 34px;
+        padding: 0;
+        justify-content: center
+    }
+
+    .cl-btn.is-on {
+        color: var(--accent-dark);
+        border-color: #EBD3AE;
+        background: var(--accent-soft)
+    }
+
+    .cl-btn[disabled] {
+        opacity: .45;
+        cursor: not-allowed;
+        pointer-events: none
+    }
+
+    .toast.is-error {
+        background: var(--danger-tx)
+    }
+
+    .cl-empty {
+        padding: 40px 20px !important;
+        text-align: center;
+        color: var(--muted)
+    }
+
+        .cl-empty a {
+            color: var(--accent-dark);
+            font-weight: 600
+        }
+
+    .cl-foot {
+        padding: 14px 20px;
+        border-top: 1px solid var(--line);
+        font-size: 13.5px;
+        color: var(--muted)
+    }
+
+        .cl-foot b {
+            color: var(--text);
+            font-weight: 600
+        }
+
+    @@media (max-width:760px) {
+        .cl-table {
+            min-width: 0
+        }
+
+            .cl-table tbody tr {
+                grid-template-columns: 1fr auto
+            }
+
+            .cl-table td.c-no {
+                display: none
+            }
+
+            .cl-table td.c-cat {
+                grid-column: 1
+            }
+
+            .cl-table td.c-status {
+                grid-column: 2;
+                grid-row: 1;
+                align-self: center
+            }
+
+            .cl-table td.c-desc, .cl-table td.c-houses, .cl-table td.c-act, .cl-table td.cl-empty {
+                grid-column: 1/-1;
+                grid-row: auto
+            }
+
+        .cl-actions {
+            justify-content: stretch
+        }
+
+        .cl-btn {
+            flex: 1;
+            justify-content: center
+        }
+
+        .cl-foot {
+            padding: 12px 14px
+        }
+    }
+</style>
+
+<!-- ▼▼▼ Sayfa başlığı ▼▼▼ -->
+<section class="page-head">
+    <div>
+        <h1>@L["Kategoriler"]</h1>
+        <p>@L["Konaklamaların gruplandığı kategorileri görüntüleyin ve yönetin."]</p>
+    </div>
+    <div class="page-actions">
+        <a class="btn btn-accent" asp-action="CreateCategory">
+            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round"><path d="M12 5v14M5 12h14" /></svg>
+            @L["Yeni Kategori"]
+        </a>
+    </div>
+</section>
+
+<!-- ▼▼▼ Kategori tablosu ▼▼▼ -->
+<section class="card" aria-labelledby="categoryTableTitle">
+    <div class="card-head" style="padding-bottom:16px;border-bottom:1px solid var(--line)">
+        <h2 id="categoryTableTitle">@L["Tüm Kategoriler"] <span class="count-chip">@categories.Count</span></h2>
+        <span class="meta">@L["Kayıt sırasına göre"]</span>
+    </div>
+
+    <div class="table-wrap">
+        <table class="table cl-table">
+            <thead>
+                <tr>
+                    <th scope="col">#</th>
+                    <th scope="col">@L["Kategori"]</th>
+                    <th scope="col">@L["Açıklama"]</th>
+                    <th scope="col">@L["Konaklama#2"]</th>
+                    <th scope="col">@L["Durum"]</th>
+                    <th scope="col" class="t-right">@L["İşlemler"]</th>
+                </tr>
+            </thead>
+            <tbody>
+                @if (!categories.Any())
+                {
+                    <tr>
+                        <td class="cl-empty" colspan="6">
+                            @L["Henüz kategori eklenmemiş."] <a asp-action="CreateCategory">@L["İlk kategoriyi oluşturun"]</a>.
+                        </td>
+                    </tr>
+                }
+                else
+                {
+                    foreach (var item in categories)
+                    {
+                        rowNo++;
+                        <tr>
+                            <td class="c-no">@rowNo</td>
+                            <td class="c-cat" data-label="@L["Kategori"]">
+                                <div class="cl-cat">
+                                    <span class="cl-icon">@Icon(item.Icon)</span>
+                                    <div>
+                                        <b>@item.CategoryName</b>
+                                        <small>@(string.IsNullOrWhiteSpace(item.Icon) ? "—" : item.Icon)</small>
+                                    </div>
+                                </div>
+                            </td>
+                            <td class="c-desc" data-label="@L["Açıklama"]">
+                                <div class="cl-desc">@(string.IsNullOrWhiteSpace(item.Description) ? "—" : item.Description)</div>
+                            </td>
+                            <td class="c-houses" data-label="@L["Konaklama#2"]">
+                                <div class="cl-houses">
+                                    <b>@item.HouseCount @L["konaklama"]</b>
+                                    <small>@(item.HouseCount > 0 ? L["Ort. "].Value + item.AveragePrice.ToString("N0", tr) + L[" € / gece"].Value : L["Henüz konaklama yok"].Value)</small>
+                                </div>
+                            </td>
+                            <td class="c-status" data-label="@L["Durum"]">
+                                <div class="cl-status">
+                                    @if (item.IsActive)
+                                    {
+                                        <span class="badge b-ok">@L["Aktif"]</span>
+                                    }
+                                    else
+                                    {
+                                        <span class="badge b-done">@L["Pasif"]</span>
+                                    }
+                                    @if (item.IsShowcase)
+                                    {
+                                        <span class="badge b-wait">@L["Vitrinde"]</span>
+                                    }
+                                </div>
+                            </td>
+                            <td class="c-act">
+                                <div class="cl-actions">
+                                    <a class="cl-btn" asp-action="UpdateCategory" asp-route-id="@item.CategoryId">
+                                        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M4 20h4l10.5-10.5a2.8 2.8 0 00-4-4L4 16v4zM13.5 6.5l4 4" /></svg>
+                                        @L["Düzenle"]
+                                    </a>
+                                    <form asp-action="ToggleShowcase" asp-route-id="@item.CategoryId" method="post">
+                                        <button type="submit" class="cl-btn is-icon @(item.IsShowcase ? "is-on" : "")" title="@(item.IsShowcase ? L["Vitrinden çıkar"].Value : L["Vitrine ekle"].Value)" aria-label="@(item.IsShowcase ? L["Vitrinden çıkar"].Value : L["Vitrine ekle"].Value)">
+                                            <svg viewBox="0 0 24 24" fill="@(item.IsShowcase ? "currentColor" : "none")" stroke="currentColor" stroke-width="1.8" stroke-linejoin="round"><path d="M12 3.5l2.6 5.3 5.9.9-4.3 4.1 1 5.8L12 16.9l-5.2 2.7 1-5.8-4.3-4.1 5.9-.9z" /></svg>
+                                        </button>
+                                    </form>
+                                    <form asp-action="ToggleActive" asp-route-id="@item.CategoryId" method="post">
+                                        <button type="submit" class="cl-btn is-icon" title="@(item.IsActive ? L["Pasife al"].Value : L["Aktif yap"].Value)" aria-label="@(item.IsActive ? L["Pasife al"].Value : L["Aktif yap"].Value)">
+                                            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"><path d="M12 3.5v8M7.2 6.6a7 7 0 109.6 0" /></svg>
+                                        </button>
+                                    </form>
+                                    <form asp-action="DeleteCategory" asp-route-id="@item.CategoryId" method="post" data-confirm="@item.CategoryName">
+                                        <button type="submit" class="cl-btn is-danger" @(item.HouseCount > 0 ? "disabled" : null)
+                                                title="@(item.HouseCount > 0 ? L["İçinde konaklama olan kategori silinemez"].Value : L["Sil"].Value)">
+                                            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M4.5 7h15M9.5 7V4.5h5V7M6.5 7l1 13h9l1-13M10 11v5.5M14 11v5.5" /></svg>
+                                            @L["Sil"]
+                                        </button>
+                                    </form>
+                                </div>
+                            </td>
+                        </tr>
+                    }
+                }
+            </tbody>
+        </table>
+    </div>
+
+    <div class="cl-foot">@L["Toplam"] <b>@categories.Count</b> @L["kategori ·"] <b>@showcaseCount</b> @L["vitrinde ·"] <b>@houseTotal</b> @L["konaklama"]</div>
+</section>
+
+<!-- ▼▼▼ Bildirim ▼▼▼ -->
+<div class="toast @(errorMessage != null ? "is-error" : "")" id="toast" role="status" aria-live="polite">
+    <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M5 12.5l4.5 4.5L19 7.5" /></svg>
+    <span id="toastText"></span>
+</div>
+
+<script>window.I18N = Object.assign(window.I18N || {}, @Json.Serialize(new[] { "\" kategorisi silinecek. Bu işlem geri alınamaz. Devam edilsin mi?" }.ToDictionary(k => k, k => L[k].Value)));</script>
+<script>
+    var _t = window._t || (window._t = k => (window.I18N && window.I18N[k]) || k);
+    (function () {
+        // Sil: silmeden önce onay iste (artık link değil POST formu)
+        document.querySelectorAll("form[data-confirm]").forEach(function (f) {
+            f.addEventListener("submit", function (e) {
+                var name = f.getAttribute("data-confirm");
+                if (!confirm('"' + name + _t("\" kategorisi silinecek. Bu işlem geri alınamaz. Devam edilsin mi?"))) e.preventDefault();
+            });
+        });
+
+        // Controller'dan gelen bildirim
+        var message = @Json.Serialize(successMessage ?? errorMessage);
+        if (message) {
+            document.getElementById("toastText").textContent = message;
+            var toast = document.getElementById("toast");
+            toast.classList.add("is-visible");
+            setTimeout(function () { toast.classList.remove("is-visible"); }, 4000);
+        }
+    })();
+</script>

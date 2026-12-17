@@ -1,0 +1,38 @@
+@using System.Globalization
+@model int
+@{
+    Layout = null;
+    var notFound = Model == 404;
+    var title = notFound ? L["Aradığınız sayfa bulunamadı"].Value : L["Bir şeyler ters gitti"].Value;
+}
+<!DOCTYPE html>
+<html lang="@CultureInfo.CurrentUICulture.TwoLetterISOLanguageName">
+<head>
+    <meta charset="utf-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1">
+    <meta name="robots" content="noindex">
+    <title>@title — Stayora</title>
+    <style>
+        * { box-sizing: border-box }
+        body { margin: 0; min-height: 100vh; display: grid; place-items: center; padding: 24px; background: #FAF9F6; color: #242424; font-family: Inter, system-ui, sans-serif; line-height: 1.6 }
+        main { max-width: 480px; text-align: center }
+        .code { font-size: 76px; font-weight: 800; line-height: 1; color: #E76F51 }
+        h1 { margin: 16px 0 8px; font-size: 26px }
+        p { margin: 0 0 24px; color: #6B6B6B }
+        .actions { display: flex; gap: 12px; justify-content: center; flex-wrap: wrap }
+        a { padding: 11px 20px; border-radius: 999px; border: 1px solid #242424; color: #242424; text-decoration: none; font-weight: 600; font-size: 14.5px }
+        a.primary { background: #242424; color: #fff }
+    </style>
+</head>
+<body>
+    <main>
+        <div class="code">@Model</div>
+        <h1>@title</h1>
+        <p>@(notFound ? L["Sayfa kaldırılmış ya da adres hatalı olabilir."] : L["Beklenmeyen bir hata oluştu. Lütfen biraz sonra tekrar deneyin."])</p>
+        <div class="actions">
+            <a class="primary" href="/">@L["Ana Sayfa"]</a>
+            <a href="/konaklamalar">@L["Konaklamalar"]</a>
+        </div>
+    </main>
+</body>
+</html>

@@ -1,0 +1,500 @@
+﻿@using System.Globalization
+@using MYAcademy_AirbnbProject.Dtos.DistrictDtos
+@model List<ResultDistrictWithStatsDto>
+@{
+    ViewData["Title"] = "Bölgeler";
+    Layout = "~/Views/AdminLayout/Index.cshtml";
+    var districts = Model ?? new List<ResultDistrictWithStatsDto>();
+
+    var tr = CultureInfo.CurrentCulture;
+    var inv = CultureInfo.InvariantCulture;
+    string Money(decimal value) => value.ToString("N0", tr) + " €";
+    var palette = new[] { "#2F4254", "#3E6E8E", "#4F7A7A", "#5B7F67", "#C68A2D", "#A0624B", "#8A5A44", "#6B5B95" };
+    var colorOf = districts.Select((d, i) => (d.DistrictId, Color: palette[i % palette.Length]))
+                           .ToDictionary(x => x.DistrictId, x => x.Color);
+    string Mono(string name) => string.Concat(name.Split(' ', StringSplitOptions.RemoveEmptyEntries).Take(2).Select(w => char.ToUpper(w[0], tr)));
+    var activeCount = districts.Count(x => x.IsActive);
+    var houseTotal = districts.Sum(x => x.HouseCount);
+    var revenueTotal = districts.Sum(x => x.Revenue);
+    var top = districts.Where(x => x.Revenue > 0).OrderByDescending(x => x.Revenue).FirstOrDefault();
+    var averagePrice = houseTotal > 0 ? Math.Round(districts.Sum(x => x.AveragePrice * x.HouseCount) / houseTotal, 0) : 0;
+    var cheapest = districts.Where(x => x.HouseCount > 0).OrderBy(x => x.AveragePrice).FirstOrDefault();
+    var showcase = districts.Where(x => x.IsShowcase).ToList();
+    int Percent(decimal part, decimal total) => total > 0 ? (int)Math.Round(part / total * 100) : 0;
+    const double MapW = 700, MapH = 340, Pad = 34;
+    double latMin = 45.444, latMax = 45.494, lngMin = 9.155, lngMax = 9.238;
+    var nudge = new Dictionary<string, (double Dx, double Dy, string Label)>
+    {
+        ["Isola"] = (-16, -12, "l"), ["Porta Nuova"] = (0, 0, "r"), ["Brera"] = (0, 0, "l"), ["Duomo"] = (0, 0, "r")
+    };
+    var shares = districts.Where(x => x.Revenue > 0).OrderByDescending(x => x.Revenue).ToList();
+    var maxRevenue = shares.Any() ? shares.Max(x => x.Revenue) : 1;
+    var top3Revenue = shares.Take(3).Sum(x => x.Revenue);
+    var successMessage = TempData["Success"] as string;
+    var errorMessage = TempData["Error"] as string;
+}
+
+<style>
+    [hidden] { display: none !important }
+
+    .ic-pin { background: #EEF1F5; color: var(--navy) }
+    .ic-home { background: var(--success-bg); color: var(--success-tx) }
+    .ic-top { background: var(--accent-soft); color: var(--accent-dark) }
+    .ic-price { background: #EEF4F8; color: #3E6E8E }
+    .ic-star { background: var(--warning-bg); color: var(--warning-tx) }
+
+    .insights { display: grid; grid-template-columns: minmax(0,1.75fr) minmax(0,1fr); gap: 16px; margin-bottom: 24px }
+    .panel { background: var(--card); border: 1px solid var(--line); border-radius: var(--radius); box-shadow: var(--shadow-sm); padding: 18px 20px; min-width: 0 }
+    .panel-head { display: flex; justify-content: space-between; align-items: baseline; gap: 12px; margin-bottom: 12px }
+    .panel-head h2 { font-size: 15.5px; font-weight: 700 }
+    .panel-head span { font-size: 12.5px; color: var(--muted) }
+
+    .map { position: relative; border-radius: var(--radius-s); background: #F7F8FA; border: 1px solid var(--line-soft); overflow: hidden }
+    .map svg { display: block; width: 100%; height: auto }
+    .map .m-bubble { cursor: pointer }
+    .map .m-bubble:hover circle.m-dot { stroke-width: 3 }
+    .map text { font-family: var(--font-body); font-size: 12.5px; font-weight: 600; fill: #374151; paint-order: stroke; stroke: #F7F8FA; stroke-width: 4px; stroke-linejoin: round }
+    .map text.m-count { fill: #fff; stroke: none; font-size: 12px; font-weight: 700 }
+    .map-legend { display: flex; flex-wrap: wrap; gap: 16px; margin-top: 12px; font-size: 12.5px; color: var(--muted) }
+    .map-legend span { display: inline-flex; align-items: center; gap: 6px }
+    .map-legend i { width: 10px; height: 10px; border-radius: 50%; display: inline-block }
+
+    .shares { display: grid; gap: 12px }
+    .share { display: grid; grid-template-columns: minmax(0,1fr) auto; gap: 6px 12px; font-size: 13.5px; align-items: center }
+    .share-name { display: flex; align-items: center; gap: 8px; min-width: 0 }
+    .share-name i { width: 9px; height: 9px; border-radius: 3px; flex: none }
+    .share-name span { white-space: nowrap; overflow: hidden; text-overflow: ellipsis; color: #374151 }
+    .share b { font-variant-numeric: tabular-nums; font-weight: 600; white-space: nowrap }
+    .share b small { font-weight: 500; color: var(--muted); margin-left: 6px }
+    .share .bar { grid-column: 1/-1; height: 6px; border-radius: 999px; background: #EEF0F3; overflow: hidden }
+    .share .bar i { display: block; height: 100%; border-radius: inherit }
+    .share-foot { margin-top: 16px; padding-top: 12px; border-top: 1px solid var(--line-soft); font-size: 13px; color: var(--muted) }
+    .share-foot b { color: var(--text); font-weight: 600 }
+
+    .seg-ctl { display: inline-flex; padding: 3px; background: #F1F3F5; border-radius: 8px; gap: 2px }
+    .seg-ctl button { display: inline-flex; align-items: center; gap: 6px; height: 32px; padding: 0 12px; border-radius: 6px; font-size: 13.5px; font-weight: 500; color: var(--muted) }
+    .seg-ctl button svg { width: 16px; height: 16px }
+    .seg-ctl button[aria-pressed="true"] { background: #fff; color: var(--text); font-weight: 600; box-shadow: 0 1px 2px rgba(17,24,39,.08) }
+    .f-field.f-sort .select { width: 190px }
+
+    .region-grid { display: grid; grid-template-columns: repeat(auto-fill,minmax(300px,1fr)); gap: 16px; padding: 20px }
+    .region { position: relative; display: flex; flex-direction: column; border: 1px solid var(--line); border-radius: var(--radius); background: #fff; overflow: hidden; transition: box-shadow .2s, transform .2s }
+    .region:hover { box-shadow: var(--shadow); transform: translateY(-2px) }
+    .rg-cover { position: relative; height: 128px; padding: 14px 16px; color: #fff; background-color: var(--rg); background-size: cover; background-position: center; display: flex; flex-direction: column; justify-content: space-between }
+    .region.is-inactive .rg-cover { filter: grayscale(.9) brightness(1.05) }
+    .rg-top { display: flex; align-items: center; gap: 6px }
+    .rg-top .badge { background: rgba(255,255,255,.92) }
+    .rg-feat { display: inline-flex; align-items: center; gap: 5px; height: 26px; padding: 0 9px; border-radius: 999px; background: rgba(255,255,255,.18); color: #fff; font-size: 12.5px; font-weight: 600; backdrop-filter: blur(4px) }
+    .rg-feat svg { width: 13px; height: 13px; color: #F5CF8E }
+    .rg-title h3 { font-size: 19px; font-weight: 800; letter-spacing: -.02em }
+    .rg-body { padding: 14px 16px 16px; display: flex; flex-direction: column; gap: 12px; flex: 1 }
+    .rg-desc { font-size: 13.5px; color: #4B5563; line-height: 1.5; display: -webkit-box; -webkit-line-clamp: 2; -webkit-box-orient: vertical; overflow: hidden; min-height: 40px }
+    .rg-metrics { display: grid; grid-template-columns: 1fr 1fr; border: 1px solid var(--line-soft); border-radius: var(--radius-s); overflow: hidden }
+    .rg-metric { display: flex; align-items: baseline; justify-content: space-between; gap: 8px; padding: 8px 12px; min-width: 0 }
+    .rg-metric:nth-child(even) { border-left: 1px solid var(--line-soft) }
+    .rg-metric:nth-child(n+3) { border-top: 1px solid var(--line-soft) }
+    .rg-metric > span { font-size: 12.5px; color: var(--muted); white-space: nowrap }
+    .rg-metric b { display: flex; align-items: center; gap: 3px; font-family: var(--font-head); font-weight: 800; font-size: 15px; font-variant-numeric: tabular-nums; white-space: nowrap }
+    .rg-metric b svg { width: 13px; height: 13px; color: var(--accent) }
+    .rg-metric .na { color: #B4BAC3 }
+    .rg-foot { margin-top: auto; display: flex; align-items: center; justify-content: space-between; gap: 8px; padding-top: 12px; border-top: 1px solid var(--line-soft); font-size: 13px; color: var(--muted) }
+    .rg-foot b { color: #374151 }
+
+    .actions { display: flex; align-items: center; gap: 6px; flex-wrap: wrap }
+    .actions form { display: inline }
+    .btn-sm { height: 32px; padding: 0 10px; font-size: 13px; gap: 6px }
+    .btn-sm svg { width: 15px; height: 15px }
+    .btn-icon { width: 32px; padding: 0; justify-content: center }
+    .btn[disabled] { opacity: .45; cursor: not-allowed }
+
+    .table-wrap { overflow-x: auto }
+    .table-wrap .table { min-width: 1040px }
+    .t-region { display: flex; align-items: center; gap: 12px; min-width: 230px }
+    .t-swatch { width: 34px; height: 34px; border-radius: 8px; display: grid; place-items: center; color: #fff; font-family: var(--font-head); font-weight: 800; font-size: 12.5px; flex: none }
+    .t-region small { display: block; max-width: 260px; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; color: var(--muted) }
+    .t-rating { display: inline-flex; align-items: center; gap: 4px; font-weight: 600 }
+    .t-rating svg, .feat-dot svg { width: 15px; height: 15px; color: var(--accent) }
+    .t-right { text-align: right !important }
+    .t-center { text-align: center !important }
+    .num { font-variant-numeric: tabular-nums; white-space: nowrap }
+
+    .toast.is-error { background: var(--danger-tx) }
+
+    @@media (max-width:1100px) {
+        .insights { grid-template-columns: 1fr }
+    }
+</style>
+<section class="page-head">
+    <div>
+        <h1>@L["Bölge Yönetimi"]</h1>
+        <p>@L["Milano'daki bölgeleri düzenleyebilir, vitrinde öne çıkarabilir ve bölge performansını izleyebilirsiniz."]</p>
+    </div>
+    <div class="page-actions">
+        <a class="btn btn-accent" asp-action="CreateDistrict">
+            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round"><path d="M12 5v14M5 12h14" /></svg>
+            @L["Yeni Bölge"]
+        </a>
+    </div>
+</section>
+<section class="stats" aria-label="@L["Bölge özeti"]">
+    <article class="stat">
+        <div class="stat-top">
+            <span class="stat-icon ic-pin"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"><path d="M12 21s-6.5-5.8-6.5-11A6.5 6.5 0 0112 3.5 6.5 6.5 0 0118.5 10c0 5.2-6.5 11-6.5 11z" /><circle cx="12" cy="10" r="2.3" /></svg></span>
+            <span class="stat-label">@L["Toplam Bölge"]</span>
+        </div>
+        <div class="stat-value">@districts.Count</div>
+        <p class="stat-note"><b>@activeCount</b> @L["aktif ·"] <b>@(districts.Count - activeCount)</b> @L["pasif#2"]</p>
+    </article>
+    <article class="stat">
+        <div class="stat-top">
+            <span class="stat-icon ic-home"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"><path d="M3.5 11L12 4l8.5 7M5.5 9.5V20h13V9.5M10 20v-5h4v5" /></svg></span>
+            <span class="stat-label">@L["Konaklama#2"]</span>
+        </div>
+        <div class="stat-value">@houseTotal</div>
+        <p class="stat-note"><b>@districts.Count(x => x.HouseCount > 0)</b> @L["bölgeye dağılmış"]</p>
+    </article>
+    <article class="stat">
+        <div class="stat-top">
+            <span class="stat-icon ic-top"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"><path d="M4 17l5-5 4 4 7-7M15 9h5v5" /></svg></span>
+            <span class="stat-label">@L["En Çok Gelir"]</span>
+        </div>
+        <div class="stat-value">@(top?.DistrictName ?? "—")</div>
+        <p class="stat-note">
+            @if (top != null)
+            {
+                <b>@Money(top.Revenue)</b> <text>· @L["gelirin %{0}'i", Percent(top.Revenue, revenueTotal)]</text>
+            }
+            else
+            {
+                <text>@L["Henüz ödenmiş rezervasyon yok"]</text>
+            }
+        </p>
+    </article>
+    <article class="stat">
+        <div class="stat-top">
+            <span class="stat-icon ic-price"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"><rect x="3" y="6" width="18" height="12" rx="2" /><circle cx="12" cy="12" r="2.5" /></svg></span>
+            <span class="stat-label">@L["Ort. Gecelik Fiyat"]</span>
+        </div>
+        <div class="stat-value">@averagePrice.ToString("N0", tr)<small>€</small></div>
+        <p class="stat-note">
+            @if (cheapest != null)
+            {
+                <text>@L["En uygun:"] <b>@cheapest.DistrictName</b> (@Money(cheapest.AveragePrice))</text>
+            }
+        </p>
+    </article>
+    <article class="stat">
+        <div class="stat-top">
+            <span class="stat-icon ic-star"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linejoin="round"><path d="M12 3.5l2.6 5.3 5.9.9-4.3 4.1 1 5.8L12 16.9l-5.2 2.7 1-5.8-4.3-4.1 5.9-.9z" /></svg></span>
+            <span class="stat-label">@L["Vitrindeki Bölge"]</span>
+        </div>
+        <div class="stat-value">@showcase.Count<small>/ @districts.Count</small></div>
+        <p class="stat-note">@(showcase.Any() ? string.Join(", ", showcase.Select(x => x.DistrictName)) : L["Vitrinde bölge yok"].Value)</p>
+    </article>
+</section>
+<section class="insights" aria-label="@L["Bölge analizi"]">
+    <article class="panel">
+        <div class="panel-head"><h2>@L["Bölge Haritası"]</h2><span>@L["Daire boyutu konaklama sayısını gösterir"]</span></div>
+        <div class="map">
+            <svg viewBox="0 0 @MapW @MapH" role="img" aria-label="@L["Milano bölgeleri şematik harita"]">
+                <defs><pattern id="mapGrid" width="20" height="20" patternUnits="userSpaceOnUse"><circle cx="1" cy="1" r="1" fill="#DCE0E5" /></pattern></defs>
+                <rect width="@MapW" height="@MapH" fill="url(#mapGrid)" />
+                @foreach (var d in districts.OrderByDescending(x => x.HouseCount))
+                {
+                    var n = nudge.TryGetValue(d.DistrictName, out var nd) ? nd : (Dx: 0d, Dy: 0d, Label: "b");
+                    var x = Pad + (d.Longitude - lngMin) / (lngMax - lngMin) * (MapW - Pad * 2) + n.Dx;
+                    var y = Pad + (latMax - d.Latitude) / (latMax - latMin) * (MapH - Pad * 2) + n.Dy;
+                    var r = 9 + d.HouseCount * 3;
+                    var fill = d.IsActive ? colorOf[d.DistrictId] : "#C4C9D0";
+                    var off = r + 8;
+                    var (tx, ty, anchor) = n.Label switch
+                    {
+                        "r" => (x + off, y + 4, "start"),
+                        "l" => (x - off, y + 4, "end"),
+                        "t" => (x, y - off, "middle"),
+                        _ => (x, y + off + 10, "middle")
+                    };
+                    <a class="m-bubble" href="#district-@d.DistrictId">
+                        <title>@d.DistrictName: @d.HouseCount @L["konaklama ·"] @d.ReservationCount @L["rezervasyon ·"] @Money(d.Revenue) @L["gelir#2"]</title>
+                        <circle cx="@x.ToString("0.#", inv)" cy="@y.ToString("0.#", inv)" r="@(r + 5)" fill="@fill" opacity=".15" />
+                        <circle class="m-dot" cx="@x.ToString("0.#", inv)" cy="@y.ToString("0.#", inv)" r="@r" fill="@fill" stroke="#fff" stroke-width="2" />
+                        <text class="m-count" x="@x.ToString("0.#", inv)" y="@((y + 4).ToString("0.#", inv))" text-anchor="middle">@d.HouseCount</text>
+                        <text x="@tx.ToString("0.#", inv)" y="@ty.ToString("0.#", inv)" text-anchor="@anchor">@d.DistrictName</text>
+                    </a>
+                }
+            </svg>
+        </div>
+        <div class="map-legend">
+            <span><i style="background:var(--navy)"></i>@L["Aktif"]</span>
+            <span><i style="background:#C4C9D0"></i>@L["Pasif"]</span>
+            <span>@L["Şematik, ölçeksizdir · Bölgeye tıklayınca kartına gider"]</span>
+        </div>
+    </article>
+    <article class="panel">
+        <div class="panel-head"><h2>@L["Gelir Payı"]</h2><span>@L["Ödenmiş rezervasyonlar"]</span></div>
+        <div class="shares">
+            @foreach (var d in shares)
+            {
+                <div class="share">
+                    <span class="share-name"><i style="background:@colorOf[d.DistrictId]"></i><span>@d.DistrictName</span></span>
+                    <b>@Money(d.Revenue)<small>@TextFormat.Percent(Percent(d.Revenue, revenueTotal))</small></b>
+                    <span class="bar"><i style="width:@((d.Revenue / maxRevenue * 100).ToString("0.#", inv))%;background:@colorOf[d.DistrictId]"></i></span>
+                </div>
+            }
+        </div>
+        <p class="share-foot">
+            @L["Toplam"] <b>@Money(revenueTotal)</b>
+            @if (shares.Count >= 3)
+            {
+                <text>· @L["İlk üç bölge gelirin %{0}'ini oluşturuyor", Percent(top3Revenue, revenueTotal)]</text>
+            }
+        </p>
+    </article>
+</section>
+<section class="card" aria-labelledby="listTitle">
+    <div class="card-head">
+        <h2 id="listTitle">@L["Tüm Bölgeler"] <span class="count-chip" id="dCount">@districts.Count</span></h2>
+        <div class="seg-ctl" role="group" aria-label="@L["Görünüm"]">
+            <button type="button" data-view="grid" aria-pressed="true"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linejoin="round"><rect x="4" y="4" width="7" height="7" rx="1.5" /><rect x="13" y="4" width="7" height="7" rx="1.5" /><rect x="4" y="13" width="7" height="7" rx="1.5" /><rect x="13" y="13" width="7" height="7" rx="1.5" /></svg>@L["Kart"]</button>
+            <button type="button" data-view="table" aria-pressed="false"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round"><path d="M4 6.5h16M4 12h16M4 17.5h16" /></svg>@L["Tablo"]</button>
+        </div>
+    </div>
+
+    <form class="filters" id="dFilters" role="search" onsubmit="return false">
+        <div class="f-field f-search">
+            <label for="dSearch">@L["Ara"]</label>
+            <input type="search" class="input" id="dSearch" placeholder="@L["Bölge adı veya açıklama"]" autocomplete="off">
+        </div>
+        <div class="f-field">
+            <label for="dStatus">@L["Durum"]</label>
+            <select class="select" id="dStatus">
+                <option value="">@L["Tümü"]</option>
+                <option value="1">@L["Aktif"]</option>
+                <option value="0">@L["Pasif"]</option>
+            </select>
+        </div>
+        <div class="f-field">
+            <label for="dShowcase">@L["Vitrin"]</label>
+            <select class="select" id="dShowcase">
+                <option value="">@L["Tümü"]</option>
+                <option value="1">@L["Vitrinde"]</option>
+                <option value="0">@L["Vitrinde değil"]</option>
+            </select>
+        </div>
+        <div class="f-field f-sort">
+            <label for="dSort">@L["Sıralama"]</label>
+            <select class="select" id="dSort">
+                <option value="order">@L["Kayıt sırası"]</option>
+                <option value="revenue">@L["Gelir (yüksekten düşüğe)"]</option>
+                <option value="houses">@L["Konaklama sayısı"]</option>
+                <option value="rating">@L["Ortalama puan#2"]</option>
+                <option value="name">@L["Ad (A–Z)"]</option>
+            </select>
+        </div>
+        <div class="f-actions">
+            <button type="reset" class="btn btn-ghost" id="dClear">@L["Temizle"]</button>
+        </div>
+    </form>
+    <div class="region-grid" id="dGrid">
+        @foreach (var (d, i) in districts.Select((d, i) => (d, i)))
+        {
+            var cover = string.IsNullOrWhiteSpace(d.ImageUrl)
+                ? ""
+                : $"background-image:linear-gradient(160deg,rgba(15,23,32,.10),rgba(15,23,32,.78)),url('{d.ImageUrl}');";
+            <article class="region @(d.IsActive ? "" : "is-inactive")" id="district-@d.DistrictId"
+                     data-name="@d.DistrictName @d.Description" data-active="@(d.IsActive ? 1 : 0)" data-showcase="@(d.IsShowcase ? 1 : 0)"
+                     data-order="@i" data-revenue="@d.Revenue.ToString(inv)" data-houses="@d.HouseCount" data-rating="@d.AverageRating.ToString(inv)">
+                <div class="rg-cover" style="--rg:@colorOf[d.DistrictId];@cover">
+                    <div class="rg-top">
+                        <span class="badge @(d.IsActive ? "b-ok" : "b-done")">@(d.IsActive ? L["Aktif"].Value : L["Pasif"].Value)</span>
+                        @if (d.IsShowcase)
+                        {
+                            <span class="rg-feat"><svg viewBox="0 0 24 24" fill="currentColor"><path d="M12 3.5l2.6 5.3 5.9.9-4.3 4.1 1 5.8L12 16.9l-5.2 2.7 1-5.8-4.3-4.1 5.9-.9z" /></svg>@L["Vitrinde"]</span>
+                        }
+                    </div>
+                    <div class="rg-title"><h3>@d.DistrictName</h3></div>
+                </div>
+                <div class="rg-body">
+                    <p class="rg-desc">@(string.IsNullOrWhiteSpace(d.Description) ? L["Açıklama eklenmemiş."].Value : d.Description)</p>
+                    <div class="rg-metrics">
+                        <div class="rg-metric"><span>@L["Konaklama#2"]</span><b>@d.HouseCount</b></div>
+                        <div class="rg-metric"><span>@L["Rezervasyon"]</span><b>@d.ReservationCount</b></div>
+                        <div class="rg-metric"><span>@L["Gelir"]</span><b>@(d.Revenue > 0 ? Money(d.Revenue) : "—")</b></div>
+                        <div class="rg-metric">
+                            <span>@L["Puan#2"]</span>
+                            @if (d.ReviewCount > 0)
+                            {
+                                <b><svg viewBox="0 0 24 24" fill="currentColor"><path d="M12 3.5l2.6 5.3 5.9.9-4.3 4.1 1 5.8L12 16.9l-5.2 2.7 1-5.8-4.3-4.1 5.9-.9z" /></svg>@d.AverageRating.ToString("0.0", tr)</b>
+                            }
+                            else
+                            {
+                                <b class="na">—</b>
+                            }
+                        </div>
+                    </div>
+                    <div class="rg-foot">
+                        <span>@L["Ort. gecelik#2"] <b>@(d.HouseCount > 0 ? Money(d.AveragePrice) : "—")</b></span>
+                        <div class="actions">
+                            <a class="btn btn-ghost btn-sm" asp-action="UpdateDistrict" asp-route-id="@d.DistrictId">@L["Düzenle"]</a>
+                            <form asp-action="ToggleShowcase" asp-route-id="@d.DistrictId" method="post">
+                                <button type="submit" class="btn btn-ghost btn-sm btn-icon" title="@(d.IsShowcase ? L["Vitrinden çıkar"].Value : L["Vitrine ekle"].Value)" aria-label="@(d.IsShowcase ? L["Vitrinden çıkar"].Value : L["Vitrine ekle"].Value)">
+                                    <svg viewBox="0 0 24 24" fill="@(d.IsShowcase ? "currentColor" : "none")" stroke="currentColor" stroke-width="1.9" stroke-linejoin="round"><path d="M12 3.5l2.6 5.3 5.9.9-4.3 4.1 1 5.8L12 16.9l-5.2 2.7 1-5.8-4.3-4.1 5.9-.9z" /></svg>
+                                </button>
+                            </form>
+                            <form asp-action="ToggleActive" asp-route-id="@d.DistrictId" method="post">
+                                <button type="submit" class="btn btn-ghost btn-sm btn-icon" title="@(d.IsActive ? L["Pasife al"].Value : L["Aktif yap"].Value)" aria-label="@(d.IsActive ? L["Pasife al"].Value : L["Aktif yap"].Value)">
+                                    <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round"><path d="M12 3.5v8M7.2 6.6a7 7 0 109.6 0" /></svg>
+                                </button>
+                            </form>
+                            <form asp-action="DeleteDistrict" asp-route-id="@d.DistrictId" method="post" data-confirm="@d.DistrictName">
+                                <button type="submit" class="btn btn-danger btn-sm btn-icon" @(d.HouseCount > 0 ? "disabled" : null)
+                                        title="@(d.HouseCount > 0 ? L["İçinde konaklama olan bölge silinemez"].Value : L["Sil"].Value)" aria-label="@L["Sil"]">
+                                    <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"><path d="M4.5 7h15M9.5 7V4.5h5V7M6.5 7l1 12.5h9l1-12.5" /></svg>
+                                </button>
+                            </form>
+                        </div>
+                    </div>
+                </div>
+            </article>
+        }
+    </div>
+    <div class="table-wrap" id="dTableWrap" hidden>
+        <table class="table">
+            <thead>
+                <tr>
+                    <th scope="col">@L["Bölge"]</th>
+                    <th scope="col">@L["Durum"]</th>
+                    <th scope="col" class="t-center">@L["Konaklama#2"]</th>
+                    <th scope="col" class="t-right">@L["Ort. Gecelik"]</th>
+                    <th scope="col" class="t-center">@L["Rezervasyon"]</th>
+                    <th scope="col" class="t-right">@L["Gelir"]</th>
+                    <th scope="col">@L["Puan#2"]</th>
+                    <th scope="col" class="t-center">@L["Vitrin"]</th>
+                    <th scope="col" class="t-right">@L["İşlemler"]</th>
+                </tr>
+            </thead>
+            <tbody id="dTbody">
+                @foreach (var (d, i) in districts.Select((d, i) => (d, i)))
+                {
+                    <tr data-name="@d.DistrictName @d.Description" data-active="@(d.IsActive ? 1 : 0)" data-showcase="@(d.IsShowcase ? 1 : 0)"
+                        data-order="@i" data-revenue="@d.Revenue.ToString(inv)" data-houses="@d.HouseCount" data-rating="@d.AverageRating.ToString(inv)">
+                        <td>
+                            <div class="t-region">
+                                <span class="t-swatch" style="background:@(d.IsActive ? colorOf[d.DistrictId] : "#C4C9D0")">@Mono(d.DistrictName)</span>
+                                <div><b>@d.DistrictName</b><small>@d.Description</small></div>
+                            </div>
+                        </td>
+                        <td><span class="badge @(d.IsActive ? "b-ok" : "b-done")">@(d.IsActive ? L["Aktif"].Value : L["Pasif"].Value)</span></td>
+                        <td class="t-center num">@d.HouseCount</td>
+                        <td class="t-right num">@(d.HouseCount > 0 ? Money(d.AveragePrice) : "—")</td>
+                        <td class="t-center num">@d.ReservationCount</td>
+                        <td class="t-right num"><b>@(d.Revenue > 0 ? Money(d.Revenue) : "—")</b></td>
+                        <td>
+                            @if (d.ReviewCount > 0)
+                            {
+                                <span class="t-rating"><svg viewBox="0 0 24 24" fill="currentColor"><path d="M12 3.5l2.6 5.3 5.9.9-4.3 4.1 1 5.8L12 16.9l-5.2 2.7 1-5.8-4.3-4.1 5.9-.9z" /></svg>@d.AverageRating.ToString("0.0", tr) <small style="color:var(--muted);font-weight:500">(@d.ReviewCount)</small></span>
+                            }
+                            else
+                            {
+                                <span style="color:#9CA3AF">—</span>
+                            }
+                        </td>
+                        <td class="t-center">
+                            @if (d.IsShowcase)
+                            {
+                                <span class="feat-dot" title="@L["Vitrinde"]"><svg viewBox="0 0 24 24" fill="currentColor"><path d="M12 3.5l2.6 5.3 5.9.9-4.3 4.1 1 5.8L12 16.9l-5.2 2.7 1-5.8-4.3-4.1 5.9-.9z" /></svg></span>
+                            }
+                            else
+                            {
+                                <span style="color:#C4C9D0">—</span>
+                            }
+                        </td>
+                        <td class="t-right">
+                            <div class="actions" style="justify-content:flex-end">
+                                <a class="btn btn-ghost btn-sm" asp-action="UpdateDistrict" asp-route-id="@d.DistrictId">@L["Düzenle"]</a>
+                                <form asp-action="DeleteDistrict" asp-route-id="@d.DistrictId" method="post" data-confirm="@d.DistrictName">
+                                    <button type="submit" class="btn btn-danger btn-sm" @(d.HouseCount > 0 ? "disabled" : null)
+                                            title="@(d.HouseCount > 0 ? L["İçinde konaklama olan bölge silinemez"].Value : L["Sil"].Value)">@L["Sil"]</button>
+                                </form>
+                            </div>
+                        </td>
+                    </tr>
+                }
+            </tbody>
+        </table>
+    </div>
+
+    <div class="empty" id="dEmpty" @(districts.Any() ? "hidden" : null)>
+        <h3>@L["Bölge bulunamadı"]</h3>
+        <p>@L["Arama ve filtre kriterlerinizi değiştirerek tekrar deneyebilirsiniz."]</p>
+    </div>
+</section>
+
+<div class="toast @(errorMessage != null ? "is-error" : "")" id="toast" role="status" aria-live="polite">
+    <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M5 12.5l4.5 4.5L19 7.5" /></svg>
+    <span id="toastText"></span>
+</div>
+
+<script>window.I18N = Object.assign(window.I18N || {}, @Json.Serialize(new[] { "\" bölgesi silinsin mi? Bu işlem geri alınamaz." }.ToDictionary(k => k, k => L[k].Value)));</script>
+<script>
+    var _t = window._t || (window._t = k => (window.I18N && window.I18N[k]) || k);
+    (() => {
+        "use strict";
+        const $ = s => document.querySelector(s);
+        const $$ = s => [...document.querySelectorAll(s)];
+        const VIEW_KEY = "stayora.admin.districtView";
+        const num = v => parseFloat(v) || 0;
+        const norm = s => (s || "").toLocaleLowerCase("tr").normalize("NFD").replace(/[\u0300-\u036f]/g, "");
+        const sorters = {
+            order: (a, b) => num(a.dataset.order) - num(b.dataset.order),
+            revenue: (a, b) => num(b.dataset.revenue) - num(a.dataset.revenue),
+            houses: (a, b) => num(b.dataset.houses) - num(a.dataset.houses),
+            rating: (a, b) => num(b.dataset.rating) - num(a.dataset.rating),
+            name: (a, b) => a.dataset.name.localeCompare(b.dataset.name, "tr")
+        };
+        let view = localStorage.getItem(VIEW_KEY) === "table" ? "table" : "grid";
+        function render() {
+            const q = norm($("#dSearch").value.trim());
+            const status = $("#dStatus").value, showcase = $("#dShowcase").value, sort = $("#dSort").value;
+            let visible = 0;
+            ["#dGrid", "#dTbody"].forEach(sel => {
+                const box = $(sel);
+                [...box.children].sort(sorters[sort]).forEach(el => {
+                    box.appendChild(el);
+                    const ok = (!q || norm(el.dataset.name).includes(q))
+                        && (!status || el.dataset.active === status)
+                        && (!showcase || el.dataset.showcase === showcase);
+                    el.hidden = !ok;
+                    if (ok && sel === "#dGrid") visible++;
+                });
+            });
+            $("#dCount").textContent = visible;
+            $("#dGrid").hidden = view !== "grid" || visible === 0;
+            $("#dTableWrap").hidden = view !== "table" || visible === 0;
+            $("#dEmpty").hidden = visible > 0;
+            $$("[data-view]").forEach(b => b.setAttribute("aria-pressed", String(b.dataset.view === view)));
+        }
+
+        $("#dSearch").addEventListener("input", render);
+        ["#dStatus", "#dShowcase", "#dSort"].forEach(s => $(s).addEventListener("change", render));
+        $("#dFilters").addEventListener("reset", () => setTimeout(render));
+        $$("[data-view]").forEach(b => b.addEventListener("click", () => {
+            view = b.dataset.view;
+            localStorage.setItem(VIEW_KEY, view);
+            render();
+        }));
+
+
+        $$("form[data-confirm]").forEach(f => f.addEventListener("submit", e => {
+            if (!confirm(`"${f.dataset.confirm}${_t("\" bölgesi silinsin mi? Bu işlem geri alınamaz.")}`)) e.preventDefault();
+        }));
+        const message = @Json.Serialize(successMessage ?? errorMessage);
+        if (message) {
+            $("#toastText").textContent = message;
+            $("#toast").classList.add("is-visible");
+            setTimeout(() => $("#toast").classList.remove("is-visible"), 4000);
+        }
+
+        render();
+    })();
+</script>

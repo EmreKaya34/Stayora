@@ -1,0 +1,476 @@
+﻿@using System.Globalization
+@using MYAcademy_AirbnbProject.Dtos.DashboardDtos
+@using MYAcademy_AirbnbProject.Entities
+@model DashboardDto
+@{
+    ViewData["Title"] = "Dashboard";
+    Layout = "~/Views/AdminLayout/Index.cshtml";
+
+    var tr = CultureInfo.CurrentCulture;
+    var inv = CultureInfo.InvariantCulture;
+    var monthName = tr.DateTimeFormat.GetMonthName(Model.Today.Month);
+
+    var revenueMax = NiceMax(Model.Months.Select(m => m.PaidRevenue + m.ExpectedRevenue).DefaultIfEmpty(0).Max());
+    var revenuePeak = Model.Months.OrderByDescending(m => m.PaidRevenue + m.ExpectedRevenue).FirstOrDefault();
+    var occupancyMax = Math.Max(4, (int)Math.Ceiling(NiceMax(Model.Months.Select(m => (decimal)m.Occupancy).DefaultIfEmpty(0).Max())));
+    var occupancyPeak = Model.Months.OrderByDescending(m => m.Occupancy).FirstOrDefault();
+    var districtMax = Math.Max(1m, Model.Districts.Select(d => d.Revenue).DefaultIfEmpty(0).Max());
+    var ratingMax = Math.Max(1, Model.RatingDistribution.Max());
+    var ratingTotal = Model.RatingDistribution.Sum();
+
+    var monthGrowth = Model.PreviousMonthRevenue > 0
+        ? (int)Math.Round(100 * (Model.MonthRevenue - Model.PreviousMonthRevenue) / Model.PreviousMonthRevenue)
+        : (int?)null;
+}
+
+@functions {
+    static decimal NiceMax(decimal value)
+    {
+        if (value <= 0) return 4;
+        var tick = value / 4;
+        var magnitude = (decimal)Math.Pow(10, Math.Floor(Math.Log10((double)tick)));
+        foreach (var step in new[] { 1m, 1.5m, 2m, 2.5m, 3m, 4m, 5m, 10m })
+            if (step * magnitude >= tick) return 4 * step * magnitude;
+        return 40 * magnitude;
+    }
+
+    static string Pct(decimal part, decimal whole) =>
+        (whole <= 0 ? 0 : Math.Min(100, 100 * part / whole)).ToString("0.##", CultureInfo.InvariantCulture);
+
+    static string Money(decimal value) => value.ToString("N0", CultureInfo.CurrentCulture) + " €";
+
+    static string ShortMonth(int year, int month) =>
+        new DateTime(year, month, 1).ToString("MMM", CultureInfo.CurrentCulture);
+
+    static string LongMonth(int year, int month) =>
+        new DateTime(year, month, 1).ToString("MMMM yyyy", CultureInfo.CurrentCulture);
+}
+
+<style>
+    .db-root {
+        --series-1: #257de0;
+        --series-2: #f47230;
+        --grid: #EEF0F3;
+    }
+
+    .db-root .stats { grid-template-columns: repeat(auto-fill, minmax(220px, 1fr)); margin-bottom: 16px }
+    .db-up { color: var(--success-tx) }
+    .db-down { color: var(--danger-tx) }
+
+    .db-row { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); gap: 16px; margin-bottom: 16px }
+    .db-row.is-wide { grid-template-columns: minmax(0, 1.35fr) minmax(0, 1fr) }
+    .db-card { padding: 18px 20px 16px; display: flex; flex-direction: column; min-width: 0 }
+    .db-card-head { display: flex; align-items: flex-start; justify-content: space-between; gap: 12px; margin-bottom: 14px }
+    .db-card-head h2 { margin: 0; font-size: 15.5px; font-weight: 700; font-family: var(--font-head) }
+    .db-card-head p { margin: 3px 0 0; font-size: 12.5px; color: var(--muted) }
+    .db-card-head a { font-size: 13px; font-weight: 600; color: var(--accent-dark); text-decoration: none; white-space: nowrap }
+
+    .db-legend { display: flex; gap: 14px; font-size: 12.5px; color: var(--muted); white-space: nowrap }
+    .db-legend span { display: inline-flex; align-items: center; gap: 6px }
+    .db-legend i { width: 10px; height: 10px; border-radius: 3px; display: inline-block }
+
+    .db-chart { position: relative; height: 220px; margin: 4px 0 0 44px }
+    .db-gridline { position: absolute; left: 0; right: 0; border-top: 1px solid var(--grid) }
+    .db-gridline span { position: absolute; right: calc(100% + 8px); top: -8px; font-size: 11.5px; color: var(--muted); white-space: nowrap }
+    .db-gridline.is-base { border-top-color: #C9CED6 }
+
+    .db-cols { position: absolute; inset: 0; display: flex }
+    .db-col { flex: 1; position: relative; display: flex; flex-direction: column; justify-content: flex-end; align-items: center; outline: none }
+    .db-col:hover, .db-col:focus-visible { background: rgba(31,41,51,.035) }
+    .db-stack { width: 24px; display: flex; flex-direction: column-reverse; gap: 2px }
+    .db-seg { width: 100%; min-height: 2px }
+    .db-seg.s1 { background: var(--series-1) }
+    .db-seg.s2 { background: var(--series-2) }
+    .db-stack > .db-seg:last-child { border-radius: 4px 4px 0 0 }
+    .db-col.is-future .db-seg { opacity: .55 }
+    .db-val { position: absolute; font-size: 11.5px; font-weight: 600; color: var(--text); white-space: nowrap; transform: translate(-50%, -18px); left: 50% }
+
+    .db-xaxis { display: flex; margin: 8px 0 0 44px }
+    .db-xaxis span { flex: 1; text-align: center; font-size: 12px; color: var(--muted) }
+    .db-xaxis span.is-current { color: var(--text); font-weight: 600 }
+
+    .db-line { position: absolute; inset: 0; width: 100%; height: 100% }
+    .db-line polyline { fill: none; stroke: var(--series-1); stroke-width: 2; stroke-linejoin: round; stroke-linecap: round; vector-effect: non-scaling-stroke }
+    .db-line polygon { fill: var(--series-1); opacity: .08 }
+    .db-dot { position: absolute; width: 10px; height: 10px; border-radius: 50%; background: var(--series-1); box-shadow: 0 0 0 2px var(--card); transform: translate(-50%, 50%); pointer-events: none }
+    .db-guide { position: absolute; top: 0; bottom: 0; left: 50%; border-left: 1px dashed #C9CED6; display: none }
+    .db-col:hover .db-guide, .db-col:focus-visible .db-guide { display: block }
+
+    .db-hbars { display: grid; gap: 10px }
+    .db-hbar { display: grid; grid-template-columns: 112px minmax(0, 1fr) 82px; align-items: center; gap: 10px; font-size: 13px; outline: none }
+    .db-hbar > span:first-child { white-space: nowrap; overflow: hidden; text-overflow: ellipsis }
+    .db-hbar .track { height: 14px; display: flex; align-items: center }
+    .db-hbar .fill { height: 14px; min-width: 2px; background: var(--series-1); border-radius: 0 4px 4px 0 }
+    .db-hbar b { text-align: right; font-weight: 600 }
+    .db-hbar small { display: block; font-size: 11.5px; color: var(--muted); font-weight: 400 }
+    .db-hbar:hover .fill, .db-hbar:focus-visible .fill { filter: brightness(.9) }
+
+    .db-rating-head { display: flex; align-items: baseline; gap: 8px; margin-bottom: 14px }
+    .db-rating-head b { font-family: var(--font-head); font-size: 30px; font-weight: 800 }
+    .db-rating-head span { font-size: 13px; color: var(--muted) }
+
+    .db-table { width: 100%; border-collapse: collapse; font-size: 13px }
+    .db-table th { text-align: left; font-size: 11.5px; font-weight: 600; color: var(--muted); text-transform: uppercase; letter-spacing: .03em; padding: 0 8px 8px; border-bottom: 1px solid var(--line) }
+    .db-table td { padding: 10px 8px; border-bottom: 1px solid var(--line-soft); vertical-align: middle }
+    .db-table tr:last-child td { border-bottom: 0 }
+    .db-table .num { text-align: right; white-space: nowrap }
+    .db-table td small { display: block; color: var(--muted); font-size: 12px }
+
+    .db-up-list { display: grid; gap: 4px }
+    .db-up-item { display: grid; grid-template-columns: 48px minmax(0, 1fr) auto; gap: 12px; align-items: center; padding: 8px; border-radius: 8px; color: inherit; text-decoration: none }
+    .db-up-item:hover { background: #F7F8FA }
+    .db-up-date { text-align: center; border: 1px solid var(--line); border-radius: 8px; padding: 4px 0; line-height: 1.1 }
+    .db-up-date b { display: block; font-size: 16px; font-family: var(--font-head) }
+    .db-up-date small { font-size: 11px; color: var(--muted); text-transform: uppercase }
+    .db-up-item .two-line b { display: block; font-size: 13.5px; white-space: nowrap; overflow: hidden; text-overflow: ellipsis }
+    .db-up-item .two-line small { display: block; font-size: 12px; color: var(--muted); white-space: nowrap; overflow: hidden; text-overflow: ellipsis }
+    .db-empty { padding: 18px 0; text-align: center; color: var(--muted); font-size: 13px }
+
+    .db-details { margin-top: 12px; font-size: 12.5px }
+    .db-details summary { cursor: pointer; color: var(--muted); width: max-content }
+    .db-details table { margin-top: 8px }
+
+    .db-tip { position: fixed; z-index: 60; pointer-events: none; background: #1F2933; color: #fff; border-radius: 8px; padding: 8px 10px; font-size: 12.5px; line-height: 1.5; box-shadow: var(--shadow-lg); opacity: 0; transition: opacity .1s; white-space: nowrap }
+    .db-tip.is-visible { opacity: 1 }
+    .db-tip b { display: block; font-weight: 600 }
+
+    @@media (max-width: 1100px) {
+        .db-row, .db-row.is-wide { grid-template-columns: 1fr }
+    }
+</style>
+
+<div class="db-root">
+    <section class="page-head">
+        <div>
+            <h1>@L["Dashboard"]</h1>
+            <p>@Model.Today.ToString("d MMMM yyyy, dddd", tr) @L["itibarıyla Milano konaklamalarının gelir, doluluk, müşteri ve puan özeti."]</p>
+        </div>
+        <div class="page-actions">
+            <a class="btn btn-ghost" asp-controller="Reservation" asp-action="Calendar">@L["Takvim"]</a>
+            <a class="btn btn-accent" asp-controller="Reservation" asp-action="ReservationList">@L["Rezervasyonlar"]</a>
+        </div>
+    </section>
+
+    <section class="stats" aria-label="@L["Genel özet"]">
+        <article class="stat">
+            <div class="stat-top"><span class="stat-icon ic-rev"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"><rect x="3" y="6" width="18" height="12.5" rx="2" /><circle cx="12" cy="12.2" r="2.6" /></svg></span><span class="stat-label">@L["Toplam Gelir"]</span></div>
+            <div class="stat-value">@Model.TotalRevenue.ToString("N0", tr)<small>€</small></div>
+            <p class="stat-note">
+                @L["Bu ay"] <b>@Money(Model.MonthRevenue)</b>
+                @if (monthGrowth != null)
+                {
+                    <span class="@(monthGrowth >= 0 ? "db-up" : "db-down")">(@(monthGrowth >= 0 ? "+" : "")@TextFormat.Percent(monthGrowth))</span>
+                }
+            </p>
+        </article>
+        <article class="stat">
+            <div class="stat-top"><span class="stat-icon ic-ok"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"><path d="M3.5 11L12 4l8.5 7M5.5 9.5V20h13V9.5" /></svg></span><span class="stat-label">@tr.TextInfo.ToTitleCase(monthName) @L["Doluluğu"]</span></div>
+            <div class="stat-value">@TextFormat.Percent(Model.MonthOccupancy)</div>
+            <p class="stat-note"><b>@Model.MonthBookedNights</b> / @Model.MonthCapacityNights @L["gece dolu"]</p>
+        </article>
+        <article class="stat">
+            <div class="stat-top"><span class="stat-icon ic-total"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"><rect x="4" y="3.5" width="16" height="17" rx="2" /><path d="M8 8h8M8 12h8M8 16h5" /></svg></span><span class="stat-label">@L["Aktif Rezervasyon"]</span></div>
+            <div class="stat-value">@Model.ActiveReservations</div>
+            <p class="stat-note"><b>@Model.PendingReservations</b> @L["onay bekliyor · toplam"] @Model.TotalReservations</p>
+        </article>
+        <article class="stat">
+            <div class="stat-top"><span class="stat-icon ic-wait"><svg viewBox="0 0 24 24" fill="currentColor"><path d="M12 2.8l2.8 5.8 6.3.9-4.6 4.4 1.1 6.3L12 17.2l-5.6 3 1.1-6.3L2.9 9.5l6.3-.9z" /></svg></span><span class="stat-label">@L["Ortalama Puan"]</span></div>
+            <div class="stat-value">@Model.AverageRating.ToString("0.0", tr)<small>/ 5</small></div>
+            <p class="stat-note"><b>@Model.ApprovedReviewCount</b> @L["yorum ·"] @TextFormat.Percent(Model.PositiveRate) @L["olumlu"]</p>
+        </article>
+        <article class="stat">
+            <div class="stat-top"><span class="stat-icon ic-total"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><circle cx="9" cy="8" r="3.3" /><path d="M3 19.5c.9-3.1 3.2-4.8 6-4.8s5.1 1.7 6 4.8M16 4.9a3.2 3.2 0 010 6.2M18.3 14.8c1.5.7 2.4 2.2 2.8 4.7" /></svg></span><span class="stat-label">@L["Müşteriler"]</span></div>
+            <div class="stat-value">@Model.CustomerCount</div>
+            <p class="stat-note"><b>@Model.VipCustomerCount</b> @L["VIP ·"] @Model.NewCustomerCount @L["yeni ·"] @Model.ActiveCustomerCount @L["aktif#2"]</p>
+        </article>
+
+        <article class="stat">
+            <div class="stat-top"><span class="stat-icon ic-wait"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="8.5" /><path d="M12 7.5V12l3 2" /></svg></span><span class="stat-label">@L["Bekleyen Tahsilat"]</span></div>
+            <div class="stat-value">@Model.ExpectedRevenue.ToString("N0", tr)<small>€</small></div>
+            <p class="stat-note">@L["Ödenmemiş aktif rezervasyonlar"]</p>
+        </article>
+        <article class="stat">
+            <div class="stat-top"><span class="stat-icon ic-cancel"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="8.5" /><path d="M9.2 9.2l5.6 5.6M14.8 9.2l-5.6 5.6" /></svg></span><span class="stat-label">@L["İptal Oranı"]</span></div>
+            <div class="stat-value">@TextFormat.Percent(Model.CancelRate)</div>
+            <p class="stat-note"><b>@Model.CancelledReservations</b> @L["iptal · doluluğa dahil değil"]</p>
+        </article>
+        <article class="stat">
+            <div class="stat-top"><span class="stat-icon ic-ok"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"><rect x="3.5" y="5" width="17" height="15.5" rx="2" /><path d="M3.5 10h17M8 3v4M16 3v4" /></svg></span><span class="stat-label">@L["Ort. Konaklama"]</span></div>
+            <div class="stat-value">@Model.AverageStay.ToString("0.0", tr)<small>@L["gece"]</small></div>
+            <p class="stat-note">@L["Ortalama tutar"] <b>@Money(Model.AverageBasket)</b></p>
+        </article>
+        <article class="stat">
+            <div class="stat-top"><span class="stat-icon ic-rev"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"><path d="M3.5 11L12 4l8.5 7M5.5 9.5V20h13V9.5M10 20v-5h4v5" /></svg></span><span class="stat-label">@L["Yayındaki Konaklama"]</span></div>
+            <div class="stat-value">@Model.PublishedHouseCount<small>/ @Model.HouseCount</small></div>
+            <p class="stat-note">@L["Ort. gecelik#2"] <b>@Money(Model.AverageNightlyPrice)</b></p>
+        </article>
+        <article class="stat">
+            <div class="stat-top"><span class="stat-icon ic-wait"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M4 6h16M4 12h10M4 18h7" /></svg></span><span class="stat-label">@L["Bekleyen Yorum"]</span></div>
+            <div class="stat-value">@Model.PendingReviewCount</div>
+            <p class="stat-note"><a asp-controller="Review" asp-action="ReviewList">@L["Onay bekleyenleri incele →"]</a></p>
+        </article>
+    </section>
+
+    <div class="db-row is-wide">
+        <section class="card db-card" aria-labelledby="revTitle">
+            <div class="db-card-head">
+                <div>
+                    <h2 id="revTitle">@L["Aylık gelir (€)"]</h2>
+                    <p>@L["Giriş ayına göre · iptaller hariç"]</p>
+                </div>
+                <div class="db-legend" aria-hidden="true">
+                    <span><i style="background:var(--series-1)"></i>@L["Tahsil edilen"]</span>
+                    <span><i style="background:var(--series-2)"></i>@L["Bekleyen"]</span>
+                </div>
+            </div>
+            <div class="db-chart" role="img" aria-label="@L["Aylık gelir grafiği; değerler aşağıdaki tabloda"]">
+                @for (var i = 0; i <= 4; i++)
+                {
+                    var v = revenueMax * i / 4;
+                    <div class="db-gridline @(i == 0 ? "is-base" : "")" style="bottom:@Pct(v, revenueMax)%"><span>@v.ToString("N0", tr)</span></div>
+                }
+                <div class="db-cols">
+                    @foreach (var m in Model.Months)
+                    {
+                        var total = m.PaidRevenue + m.ExpectedRevenue;
+                        var label = m == revenuePeak || m.IsCurrent;
+                        <div class="db-col @(m.IsFuture ? "is-future" : "")" tabindex="0"
+                             data-tip="<b>@LongMonth(m.Year, m.Month)</b>@L["Tahsil edilen:"] @Money(m.PaidRevenue)<br>@L["Bekleyen:"] @Money(m.ExpectedRevenue)<br>@m.Reservations @L["rezervasyon#2"]">
+                            @if (total > 0)
+                            {
+                                <div class="db-stack" style="height:@Pct(total, revenueMax)%">
+                                    @if (m.PaidRevenue > 0)
+                                    {
+                                        <div class="db-seg s1" style="flex:@m.PaidRevenue.ToString(inv)"></div>
+                                    }
+                                    @if (m.ExpectedRevenue > 0)
+                                    {
+                                        <div class="db-seg s2" style="flex:@m.ExpectedRevenue.ToString(inv)"></div>
+                                    }
+                                </div>
+                                @if (label)
+                                {
+                                    <span class="db-val" style="bottom:@Pct(total, revenueMax)%">@Money(total)</span>
+                                }
+                            }
+                        </div>
+                    }
+                </div>
+            </div>
+            <div class="db-xaxis">
+                @foreach (var m in Model.Months)
+                {
+                    <span class="@(m.IsCurrent ? "is-current" : "")">@ShortMonth(m.Year, m.Month)</span>
+                }
+            </div>
+            <details class="db-details">
+                <summary>@L["Tablo olarak göster"]</summary>
+                <table class="db-table">
+                    <thead><tr><th>@L["Ay"]</th><th class="num">@L["Tahsil edilen"]</th><th class="num">@L["Bekleyen"]</th><th class="num">@L["Rezervasyon"]</th></tr></thead>
+                    <tbody>
+                        @foreach (var m in Model.Months)
+                        {
+                            <tr><td>@LongMonth(m.Year, m.Month)</td><td class="num">@Money(m.PaidRevenue)</td><td class="num">@Money(m.ExpectedRevenue)</td><td class="num">@m.Reservations</td></tr>
+                        }
+                    </tbody>
+                </table>
+            </details>
+        </section>
+
+        <section class="card db-card" aria-labelledby="occTitle">
+            <div class="db-card-head">
+                <div>
+                    <h2 id="occTitle">@L["Aylık doluluk oranı (%)"]</h2>
+                    <p>@L["Dolu gece / (konaklama × gün) · iptaller hariç"]</p>
+                </div>
+            </div>
+            <div class="db-chart" role="img" aria-label="@L["Aylık doluluk grafiği; değerler aşağıdaki tabloda"]">
+                @for (var i = 0; i <= 4; i++)
+                {
+                    var v = occupancyMax * i / 4m;
+                    <div class="db-gridline @(i == 0 ? "is-base" : "")" style="bottom:@Pct(v, occupancyMax)%"><span>@TextFormat.Percent((double)v, v % 1 == 0 ? 0 : 1)</span></div>
+                }
+                @{
+                    var count = Model.Months.Count;
+                    var points = Model.Months.Select((m, i) =>
+                        ((i + 0.5) * 100 / count).ToString("0.##", inv) + "," + (100 - Math.Min(100.0, 100.0 * m.Occupancy / occupancyMax)).ToString("0.##", inv)).ToList();
+                }
+                @if (count > 0)
+                {
+                    <svg class="db-line" viewBox="0 0 100 100" preserveAspectRatio="none" aria-hidden="true">
+                        <polygon points="@(((0.5) * 100 / count).ToString("0.##", inv)),100 @string.Join(" ", points) @(((count - 0.5) * 100 / count).ToString("0.##", inv)),100" />
+                        <polyline points="@string.Join(" ", points)" />
+                    </svg>
+                }
+                <div class="db-cols">
+                    @foreach (var m in Model.Months)
+                    {
+                        <div class="db-col" tabindex="0"
+                             data-tip="<b>@LongMonth(m.Year, m.Month)</b>@L["Doluluk:"] @TextFormat.Percent(m.Occupancy)<br>@m.BookedNights / @m.CapacityNights @L["gece"]">
+                            <span class="db-guide"></span>
+                            <span class="db-dot" style="left:50%;bottom:@Pct(m.Occupancy, occupancyMax)%"></span>
+                            @if (m == occupancyPeak || m.IsCurrent)
+                            {
+                                <span class="db-val" style="bottom:@Pct(m.Occupancy, occupancyMax)%">@TextFormat.Percent(m.Occupancy)</span>
+                            }
+                        </div>
+                    }
+                </div>
+            </div>
+            <div class="db-xaxis">
+                @foreach (var m in Model.Months)
+                {
+                    <span class="@(m.IsCurrent ? "is-current" : "")">@ShortMonth(m.Year, m.Month)</span>
+                }
+            </div>
+            <details class="db-details">
+                <summary>@L["Tablo olarak göster"]</summary>
+                <table class="db-table">
+                    <thead><tr><th>@L["Ay"]</th><th class="num">@L["Dolu gece"]</th><th class="num">@L["Kapasite"]</th><th class="num">@L["Doluluk"]</th></tr></thead>
+                    <tbody>
+                        @foreach (var m in Model.Months)
+                        {
+                            <tr><td>@LongMonth(m.Year, m.Month)</td><td class="num">@m.BookedNights</td><td class="num">@m.CapacityNights</td><td class="num">@TextFormat.Percent(m.Occupancy)</td></tr>
+                        }
+                    </tbody>
+                </table>
+            </details>
+        </section>
+    </div>
+
+    <div class="db-row">
+        <section class="card db-card" aria-labelledby="distTitle">
+            <div class="db-card-head">
+                <div>
+                    <h2 id="distTitle">@L["Bölgelere göre gelir (€)"]</h2>
+                    <p>@L["Tahsil edilen · konaklama sayısı ve ortalama gecelik fiyat"]</p>
+                </div>
+                <a asp-controller="District" asp-action="DistrictList">@L["Bölgeler →"]</a>
+            </div>
+            <div class="db-hbars">
+                @foreach (var d in Model.Districts)
+                {
+                    <div class="db-hbar" tabindex="0" data-tip="<b>@d.DistrictName</b>@L["Gelir:"] @Money(d.Revenue)<br>@d.HouseCount @L["konaklama ·"] @d.Reservations @L["rezervasyon#2"]<br>@L["Ort. gecelik:"] @Money(d.AveragePrice)">
+                        <span>@d.DistrictName</span>
+                        <span class="track"><span class="fill" style="width:@Pct(d.Revenue, districtMax)%"></span></span>
+                        <b>@Money(d.Revenue)<small>@d.HouseCount @L["ev ·"] @Money(d.AveragePrice)</small></b>
+                    </div>
+                }
+            </div>
+        </section>
+
+        <section class="card db-card" aria-labelledby="rateTitle">
+            <div class="db-card-head">
+                <div>
+                    <h2 id="rateTitle">@L["Puan dağılımı#2"]</h2>
+                    <p>@L["Onaylanmış yorumlar"]</p>
+                </div>
+                <a asp-controller="Review" asp-action="ReviewList">@L["Değerlendirmeler →"]</a>
+            </div>
+            <div class="db-rating-head">
+                <b>@Model.AverageRating.ToString("0.0", tr)</b>
+                <span>/ 5 · @ratingTotal @L["yorum ·"] @TextFormat.Percent(Model.PositiveRate) @L["olumlu (4–5 yıldız)"]</span>
+            </div>
+            <div class="db-hbars">
+                @for (var star = 5; star >= 1; star--)
+                {
+                    var n = Model.RatingDistribution[star - 1];
+                    <div class="db-hbar" tabindex="0" data-tip="<b>@star @L["yıldız"]</b>@n @L["yorum ·"] @TextFormat.Percent(ratingTotal > 0 ? Math.Round(100.0 * n / ratingTotal) : 0)">
+                        <span>@star @L["yıldız"]</span>
+                        <span class="track"><span class="fill" style="width:@Pct(n, ratingMax)%"></span></span>
+                        <b>@n</b>
+                    </div>
+                }
+            </div>
+        </section>
+    </div>
+
+    <div class="db-row is-wide">
+        <section class="card db-card" aria-labelledby="topTitle">
+            <div class="db-card-head">
+                <div>
+                    <h2 id="topTitle">@L["En çok kazandıran konaklamalar"]</h2>
+                    <p>@L["Tahsil edilen gelire göre ilk 5"]</p>
+                </div>
+                <a asp-controller="House" asp-action="HouseList">@L["Konaklamalar →"]</a>
+            </div>
+            <table class="db-table">
+                <thead><tr><th>@L["Konaklama#2"]</th><th class="num">@L["Rezervasyon"]</th><th class="num">@L["Puan#2"]</th><th class="num">@L["Gelir"]</th></tr></thead>
+                <tbody>
+                    @foreach (var h in Model.TopHouses)
+                    {
+                        <tr>
+                            <td><b>@h.Title</b><small>@h.DistrictName</small></td>
+                            <td class="num">@h.Reservations</td>
+                            <td class="num">@(h.ReviewCount > 0 ? h.AverageRating.ToString("0.0", tr) + " ★" : "—")</td>
+                            <td class="num"><b>@Money(h.Revenue)</b></td>
+                        </tr>
+                    }
+                </tbody>
+            </table>
+        </section>
+
+        <section class="card db-card" aria-labelledby="upTitle">
+            <div class="db-card-head">
+                <div>
+                    <h2 id="upTitle">@L["Önümüzdeki 7 gün#2"]</h2>
+                    <p>@Model.UpcomingCheckInCount @L["giriş · iptaller hariç"]</p>
+                </div>
+                <a asp-controller="Reservation" asp-action="Calendar">@L["Takvim →"]</a>
+            </div>
+            @if (Model.Upcoming.Any())
+            {
+                <div class="db-up-list">
+                    @foreach (var u in Model.Upcoming)
+                    {
+                        var days = (u.CheckInDate.Date - Model.Today.Date).Days;
+                        <a class="db-up-item" asp-controller="Reservation" asp-action="UpdateReservation" asp-route-id="@u.ReservationId">
+                            <span class="db-up-date"><b>@u.CheckInDate.Day</b><small>@u.CheckInDate.ToString("MMM", tr)</small></span>
+                            <span class="two-line"><b>@u.CustomerName</b><small>@u.HouseTitle · @u.NightCount @L["gece ·"] @u.GuestCount @L["kişi"]</small></span>
+                            <span style="text-align:right;font-size:12px;color:var(--muted)">
+                                @(days == 0 ? L["Bugün"].Value : days == 1 ? L["Yarın"].Value : L["{0} gün sonra", days].Value)<br>
+                                <span class="badge @(u.Status == ReservationStatuses.Pending ? "b-wait" : "b-ok")">@L[ReservationStatuses.Label(u.Status)]</span>
+                            </span>
+                        </a>
+                    }
+                </div>
+            }
+            else
+            {
+                <p class="db-empty">@L["Önümüzdeki 7 günde giriş yok."]</p>
+            }
+        </section>
+    </div>
+</div>
+
+<div class="db-tip" id="dbTip" role="tooltip"></div>
+
+<script>
+    (() => {
+        "use strict";
+        const tip = document.getElementById("dbTip");
+        let current = null;
+
+        function show(el, x, y) {
+            current = el;
+            tip.innerHTML = el.dataset.tip;
+            tip.classList.add("is-visible");
+            const r = tip.getBoundingClientRect();
+            let left = x + 14, top = y - r.height - 12;
+            if (left + r.width > window.innerWidth - 8) left = x - r.width - 14;
+            if (top < 8) top = y + 16;
+            tip.style.left = `${left}px`;
+            tip.style.top = `${top}px`;
+        }
+        function hide() { current = null; tip.classList.remove("is-visible"); }
+
+        document.querySelectorAll("[data-tip]").forEach(el => {
+            el.addEventListener("mousemove", e => show(el, e.clientX, e.clientY));
+            el.addEventListener("mouseleave", hide);
+            el.addEventListener("focus", () => { const r = el.getBoundingClientRect(); show(el, r.left + r.width / 2, r.top + 20); });
+            el.addEventListener("blur", hide);
+        });
+        document.addEventListener("keydown", e => { if (e.key === "Escape" && current) hide(); });
+        window.addEventListener("scroll", hide, true);
+    })();
+</script>

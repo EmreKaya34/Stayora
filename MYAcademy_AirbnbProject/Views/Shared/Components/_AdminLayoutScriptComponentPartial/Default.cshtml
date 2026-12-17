@@ -1,0 +1,98 @@
+<script>
+    (() => {
+        "use strict";
+        const T = @Json.Serialize(new
+        {
+            expand = L["Menüyü genişlet"].Value,
+            collapse = L["Menüyü daralt"].Value,
+            close = L["Menüyü kapat"].Value,
+            open = L["Menüyü aç"].Value,
+            section = L["Bu bölüm"].Value,
+            soon = L["ekranı henüz hazırlanmadı."].Value,
+            pending = L["Onay bekleyen {0} rezervasyon var."].Value,
+            none = L["Yeni bildiriminiz yok."].Value
+        });
+        const $ = (s, el = document) => el.querySelector(s);
+        const SB_KEY = "stayora.admin.sidebarCollapsed";
+        const isMobile = () => window.matchMedia("(max-width:900px)").matches;
+
+        let toastTimer;
+        function toast(msg) {
+            let box = $("#toast");
+            if (!box) {
+                document.body.insertAdjacentHTML("beforeend", '<div class="toast" id="toast" role="status" aria-live="polite"><span id="toastText"></span></div>');
+                box = $("#toast");
+            }
+            $("#toastText").textContent = msg;
+            box.classList.add("is-visible");
+            clearTimeout(toastTimer);
+            toastTimer = setTimeout(() => box.classList.remove("is-visible"), 3000);
+        }
+
+        function setSidebarCollapsed(collapsed, persist = true) {
+            document.body.classList.toggle("sb-collapsed", collapsed);
+            const t = $("#sbToggle");
+            t.setAttribute("aria-expanded", String(!collapsed));
+            t.setAttribute("aria-label", collapsed ? T.expand : T.collapse);
+            if (persist) { try { localStorage.setItem(SB_KEY, collapsed ? "1" : "0"); } catch (e) { } }
+        }
+
+        function setDrawer(open) {
+            document.body.classList.toggle("sb-open", open);
+            document.body.classList.toggle("no-scroll", open);
+            $("#sbBackdrop").classList.toggle("is-visible", open);
+            const t = $("#sbToggle");
+            t.setAttribute("aria-expanded", String(open));
+            t.setAttribute("aria-label", open ? T.close : T.open);
+        }
+
+        document.addEventListener("DOMContentLoaded", () => {
+            let stored = null;
+            try { stored = localStorage.getItem(SB_KEY); } catch (e) { }
+            setSidebarCollapsed(stored === null ? window.innerWidth < 1480 : stored === "1", false);
+            if (isMobile()) setDrawer(false);
+
+            $("#sbToggle").addEventListener("click", () => {
+                if (isMobile()) setDrawer(!document.body.classList.contains("sb-open"));
+                else setSidebarCollapsed(!document.body.classList.contains("sb-collapsed"));
+            });
+            $("#sbBackdrop").addEventListener("click", () => setDrawer(false));
+            window.addEventListener("resize", () => {
+                if (!isMobile() && document.body.classList.contains("sb-open")) setDrawer(false);
+            });
+
+            document.addEventListener("click", e => {
+                const soon = e.target.closest("[data-soon]");
+                if (!soon) return;
+                e.preventDefault();
+                toast(`${soon.getAttribute("title") || T.section} ${T.soon}`);
+                if (isMobile()) setDrawer(false);
+            });
+
+            const notif = $("#notifBtn");
+            notif.addEventListener("click", () => {
+                const n = Number(notif.dataset.pending || 0);
+                toast(n ? T.pending.replace("{0}", n) : T.none);
+            });
+
+            const top = $("#topSearch");
+            const target = $("#content input[type=search]");
+            if (target) {
+                top.addEventListener("input", () => {
+                    target.value = top.value;
+                    target.dispatchEvent(new Event("input", { bubbles: true }));
+                });
+            } else {
+                top.closest(".tb-search").hidden = true;
+            }
+
+            document.addEventListener("keydown", e => {
+                if (e.key === "/" && target && !/input|textarea|select/i.test(document.activeElement.tagName) && !document.querySelector(".modal.is-open")) {
+                    e.preventDefault();
+                    (isMobile() ? target : top).focus();
+                }
+                if (e.key === "Escape" && document.body.classList.contains("sb-open")) setDrawer(false);
+            });
+        });
+    })();
+</script>

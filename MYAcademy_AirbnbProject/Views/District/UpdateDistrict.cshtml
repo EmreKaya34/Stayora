@@ -1,0 +1,241 @@
+﻿@using System.Globalization
+@using MYAcademy_AirbnbProject.Dtos.DistrictDtos
+@model UpdateDistrictDto
+@{
+    ViewData["Title"] = "Bölgeyi Düzenle";
+    Layout = "~/Views/AdminLayout/Index.cshtml";
+    var sample = 45.4642.ToString(CultureInfo.CurrentCulture);
+}
+
+<partial name="_AdminFormStyles" />
+
+<section class="page-head">
+    <div>
+        <h1>@L["Bölgeyi Düzenle"]</h1>
+        <p><b>@Model.DistrictName</b> @L["bölgesinin bilgilerini güncelleyin."]</p>
+    </div>
+    <div class="page-actions">
+        <a class="cc-cancel" asp-action="DistrictList">@L["← Bölge Listesi"]</a>
+    </div>
+</section>
+
+<div class="cc-grid">
+    <form class="card" id="districtForm" asp-action="UpdateDistrict" method="post" aria-labelledby="districtFormTitle">
+        <input type="hidden" asp-for="DistrictId" />
+
+        <div class="card-head" style="padding-bottom:16px;border-bottom:1px solid var(--line)">
+            <h2 id="districtFormTitle">@L["Bölge Bilgileri"]</h2>
+            <span class="meta"><span style="color:var(--danger)">*</span> @L["zorunlu alan"]</span>
+        </div>
+
+        <div class="cc-body">
+            <div asp-validation-summary="ModelOnly" class="cc-err"></div>
+
+            <div class="cc-field">
+                <label asp-for="DistrictName">@L["Bölge Adı"]<span class="req">*</span></label>
+                <input asp-for="DistrictName" class="cc-input" placeholder="@L["Örn. Brera"]" maxlength="40" autocomplete="off" />
+                <span asp-validation-for="DistrictName" class="cc-err"></span>
+            </div>
+
+            <div class="cc-field">
+                <label asp-for="Description">@L["Açıklama"]</label>
+                <textarea asp-for="Description" class="cc-input" rows="4" maxlength="400" placeholder="@L["Bölgenin karakteri, öne çıkan yerleri ve kimlere uygun olduğu…"]"></textarea>
+                <div class="cc-hint">
+                    <span>@L["Bölge kartlarında ve ziyaretçi sayfasında gösterilir."]</span>
+                    <span><span id="descCount">0</span>/400</span>
+                </div>
+                <span asp-validation-for="Description" class="cc-err"></span>
+            </div>
+
+            <details class="cc-field" style="border:1px solid var(--line,#E5E7EB);border-radius:10px;padding:12px 14px"@(new[] { Model?.DescriptionEn, Model?.DescriptionIt }.Any(x => !string.IsNullOrWhiteSpace(x)) ? " open" : "")>
+                <summary style="cursor:pointer;font-weight:600">@L["Çeviriler (EN / IT)"]</summary>
+                <p class="cc-hint" style="margin:6px 0 0">@L["Boş bırakılan alanlarda Türkçe metin gösterilir."]</p>
+                <div class="cc-field" style="margin:12px 0 0">
+                    <label asp-for="DescriptionEn">@L["Açıklama (EN)"]</label>
+                    <textarea asp-for="DescriptionEn" class="cc-input" rows="3" maxlength="400"></textarea>
+                    <span asp-validation-for="DescriptionEn" class="cc-err"></span>
+                </div>
+                <div class="cc-field" style="margin:12px 0 0">
+                    <label asp-for="DescriptionIt">@L["Açıklama (IT)"]</label>
+                    <textarea asp-for="DescriptionIt" class="cc-input" rows="3" maxlength="400"></textarea>
+                    <span asp-validation-for="DescriptionIt" class="cc-err"></span>
+                </div>
+            </details>
+
+            <div class="cc-field">
+                <label asp-for="ImageUrl">@L["Kapak Görseli URL"]</label>
+                <input asp-for="ImageUrl" type="url" class="cc-input" placeholder="@L["https://…/brera.jpg"]" autocomplete="off" />
+                <span asp-validation-for="ImageUrl" class="cc-err"></span>
+            </div>
+
+            <div class="cc-row">
+                <div class="cc-field">
+                    <label asp-for="Latitude">@L["Enlem"]</label>
+                    <input asp-for="Latitude" type="text" inputmode="decimal" class="cc-input" placeholder="@sample" autocomplete="off" />
+                    <span asp-validation-for="Latitude" class="cc-err"></span>
+                </div>
+                <div class="cc-field">
+                    <label asp-for="Longitude">@L["Boylam"]</label>
+                    <input asp-for="Longitude" type="text" inputmode="decimal" class="cc-input" placeholder="@(9.19.ToString(CultureInfo.CurrentCulture))" autocomplete="off" />
+                    <span asp-validation-for="Longitude" class="cc-err"></span>
+                </div>
+            </div>
+            <div class="cc-hint" style="margin-top:-10px"><span>@L["Bölge haritasında kullanılır. Ondalık ayırıcı:"] <b>@sample</b> @L["biçiminde yazın."]</span></div>
+
+            <label class="cc-switch" for="IsActive">
+                <span>
+                    <b>@L["Aktif"]</b>
+                    <small>@L["Kapalıysa bölge ziyaretçi sitesinde listelenmez, sadece panelde görünür."]</small>
+                </span>
+                <input asp-for="IsActive" type="checkbox" role="switch" />
+            </label>
+
+            <label class="cc-switch" for="IsShowcase">
+                <span>
+                    <b>@L["Vitrinde göster"]</b>
+                    <small>@L["Ana sayfadaki \"Popüler bölgeler\" alanında listelenir."]</small>
+                </span>
+                <input asp-for="IsShowcase" type="checkbox" role="switch" />
+            </label>
+        </div>
+
+        <div class="cc-foot">
+            <span class="cc-dirty">@L["Kaydedilmemiş değişiklikler var"]</span>
+            <div class="cc-foot-actions">
+                <button type="button" class="cc-cancel" id="resetBtn" disabled>
+                    <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"><path d="M4 12a8 8 0 102.4-5.7M4 4v4.5h4.5" /></svg>
+                    @L["Geri Al"]
+                </button>
+                <button type="submit" class="btn btn-accent" id="saveBtn" disabled>
+                    <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M5 12.5l4.5 4.5L19 7.5" /></svg>
+                    @L["Değişiklikleri Kaydet"]
+                </button>
+            </div>
+        </div>
+    </form>
+
+    <aside class="cc-preview" aria-label="@L["Önizleme"]">
+        <div>
+            <div class="cc-pv-label">@L["Önizleme"]</div>
+            <div class="card cc-pv-card">
+                <div class="cc-pv-img" id="pvImgWrap">
+                    <img id="pvImg" alt="" />
+                    <div class="cc-pv-empty">
+                        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"><rect x="3.5" y="4.5" width="17" height="15" rx="2" /><circle cx="9" cy="10" r="1.8" /><path d="M20.5 15.5l-4.5-4.5-8 8.5" /></svg>
+                        <span id="pvImgText">@L["Görsel URL'si girildiğinde burada görünür"]</span>
+                    </div>
+                    <span class="cc-pv-badges" id="pvBadges"></span>
+                </div>
+                <div class="cc-pv-body">
+                    <h3 id="pvName">@L["Bölge adı#2"]</h3>
+                    <div class="cc-pv-meta">
+                        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M12 21s-6.5-5.6-6.5-11a6.5 6.5 0 0113 0c0 5.4-6.5 11-6.5 11z" /><circle cx="12" cy="10" r="2.3" /></svg>
+                        <span id="pvCoords">@L["Milano"]</span>
+                    </div>
+                    <p class="cc-pv-desc" id="pvDesc">@L["Açıklama burada görünecek."]</p>
+                </div>
+            </div>
+        </div>
+
+        <div class="cc-danger">
+            <b>@L["Bölgeyi sil#2"]</b>
+            <p>@L["Bölge kalıcı olarak silinir. İçinde konaklama varsa silinmez. Sadece gizlemek istiyorsanız \"Aktif\" anahtarını kapatın."]</p>
+            <form asp-action="DeleteDistrict" asp-route-id="@Model.DistrictId" method="post" data-confirm="@Model.DistrictName">
+                <button type="submit" class="cc-del">
+                    <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M4.5 7h15M9.5 7V4.5h5V7M6.5 7l1 13h9l1-13M10 11v5.5M14 11v5.5" /></svg>
+                    @L["Bölgeyi Sil"]
+                </button>
+            </form>
+        </div>
+    </aside>
+</div>
+
+<script>window.I18N = Object.assign(window.I18N || {}, @Json.Serialize(new[] { "\" bölgesi silinecek. Bu işlem geri alınamaz. Devam edilsin mi?", "Aktif", "Açıklama burada görünecek.", "Bölge adı#2", "Geçerli bir http(s) adresi girin", "Görsel URL'si girildiğinde burada görünür", "Görsel yüklenemedi, adresi kontrol edin", "Milano", "Milano · ", "Pasif", "Yükleniyor…" }.ToDictionary(k => k, k => L[k].Value)));</script>
+<script>
+    var _t = window._t || (window._t = k => (window.I18N && window.I18N[k]) || k);
+    (function () {
+        var $ = function (id) { return document.getElementById(id); };
+        var form = $("districtForm");
+        var nameIn = $("DistrictName"), descIn = $("Description"), imgIn = $("ImageUrl"),
+            latIn = $("Latitude"), lngIn = $("Longitude"), activeIn = $("IsActive"), showIn = $("IsShowcase");
+        var pvImg = $("pvImg"), pvWrap = $("pvImgWrap"), pvImgText = $("pvImgText");
+        var saveBtn = $("saveBtn"), resetBtn = $("resetBtn");
+        var textInputs = [nameIn, descIn, imgIn, latIn, lngIn];
+        var switches = [activeIn, showIn];
+        var original = {};
+        textInputs.forEach(function (el) { original[el.id] = el.value; });
+        switches.forEach(function (el) { original[el.id] = el.checked; });
+
+        function setText(input, target, fallback) {
+            var v = input.value.trim();
+            target.textContent = v || fallback;
+            target.classList.toggle("is-placeholder", !v);
+        }
+        var imgTimer;
+        function syncImg() {
+            var url = imgIn.value.trim();
+            if (!/^https?:\/\//i.test(url)) {
+                pvWrap.classList.remove("has-img");
+                pvImg.removeAttribute("src");
+                pvImgText.textContent = url ? _t("Geçerli bir http(s) adresi girin") : _t("Görsel URL'si girildiğinde burada görünür");
+                return;
+            }
+            pvImgText.textContent = _t("Yükleniyor…");
+            pvImg.src = url;
+        }
+        pvImg.addEventListener("load", function () { pvWrap.classList.add("has-img"); });
+        pvImg.addEventListener("error", function () {
+            pvWrap.classList.remove("has-img");
+            pvImgText.textContent = _t("Görsel yüklenemedi, adresi kontrol edin");
+        });
+
+        function syncPreview() {
+            setText(nameIn, $("pvName"), _t("Bölge adı#2"));
+            setText(descIn, $("pvDesc"), _t("Açıklama burada görünecek."));
+            $("descCount").textContent = descIn.value.length;
+            $("pvCoords").textContent = latIn.value && lngIn.value ? _t("Milano · ") + latIn.value + ", " + lngIn.value : _t("Milano");
+            $("pvBadges").innerHTML =
+                (activeIn.checked ? '<span class="badge b-ok">' + _t("Aktif") + '</span>' : '<span class="badge b-done">' + _t("Pasif") + '</span>') +
+                (showIn.checked ? '<span class="badge b-wait">Vitrinde</span>' : '');
+        }
+        var dirty = false;
+        function checkDirty() {
+            dirty = false;
+            textInputs.forEach(function (el) {
+                var changed = el.value !== original[el.id];
+                el.classList.toggle("is-changed", changed);
+                if (changed) dirty = true;
+            });
+            switches.forEach(function (el) { if (el.checked !== original[el.id]) dirty = true; });
+            form.classList.toggle("is-dirty", dirty);
+            saveBtn.disabled = !dirty;
+            resetBtn.disabled = !dirty;
+        }
+
+        function onChange() { syncPreview(); checkDirty(); }
+        textInputs.forEach(function (el) { el.addEventListener("input", onChange); });
+        switches.forEach(function (el) { el.addEventListener("change", onChange); });
+        imgIn.addEventListener("input", function () { clearTimeout(imgTimer); imgTimer = setTimeout(syncImg, 400); });
+        resetBtn.addEventListener("click", function () {
+            textInputs.forEach(function (el) { el.value = original[el.id]; });
+            switches.forEach(function (el) { el.checked = original[el.id]; });
+            syncImg();
+            onChange();
+        });
+        var submitting = false;
+        form.addEventListener("submit", function () { submitting = true; });
+        window.addEventListener("beforeunload", function (e) {
+            if (dirty && !submitting) { e.preventDefault(); e.returnValue = ""; }
+        });
+        document.querySelectorAll("form[data-confirm]").forEach(function (f) {
+            f.addEventListener("submit", function (e) {
+                if (!confirm('"' + f.getAttribute("data-confirm") + _t("\" bölgesi silinecek. Bu işlem geri alınamaz. Devam edilsin mi?"))) { e.preventDefault(); return; }
+                submitting = true;
+            });
+        });
+
+        syncImg();
+        syncPreview();
+        checkDirty();
+    })();
+</script>

@@ -1,0 +1,311 @@
+﻿<script>window.I18N = Object.assign(window.I18N || {}, @Json.Serialize(new[] { "Rezervasyon", "Konaklama#2", "Misafir#2", "Oluşturulma", "Rezervasyon", "Tarihler", "Toplam tutar", "Ödeme", "). Tarihler yeniden müsait olur.", ", Milano", "Beklemede", "Bu rezervasyon iptal edilecek ve ödeme durumu \"İade edildi\" olarak işaretlenecek (", "Bu rezervasyon iptal edilecek. Henüz ödeme alınmadığı için iade gerekmiyor. Tarihler yeniden müsait olur.", "Bölge", "Gece#2", "Giriş", "Konaklama#2", "Misafir#2", "Misafir sayısı", "Onaylandı", "Sayfa", "Sonraki", "Sonraki sayfa", "Tamamlandı", "Toplam", "Yönetici notu", "arası gösteriliyor · toplam", "gece", "için işlemler", "kayıt", "kişi", "tarihinde oluşturuldu", "Çıkış", "Ödeme yöntemi", "Ödendi", "Ödenmedi", "Önceki", "Önceki sayfa", "İade edildi", "İptal", "İptal tarihi" }.Distinct().ToDictionary(k => k, k => L[k].Value)));</script>
+<script>
+    var _t = window._t || (window._t = k => (window.I18N && window.I18N[k]) || k);
+    (() => {
+        "use strict";
+        const page = window.reservationPage || { data: [] };
+        const PAGE_SIZE = 8;
+
+        const STATUSES = {
+            Pending: { label: _t("Beklemede"), badge: "b-wait" },
+            Confirmed: { label: _t("Onaylandı"), badge: "b-ok" },
+            Completed: { label: _t("Tamamlandı"), badge: "b-done" },
+            Cancelled: { label: _t("İptal"), badge: "b-cancel" }
+        };
+        const PAYMENTS = {
+            Unpaid: { label: _t("Ödenmedi"), badge: "p-wait", icon: '<circle cx="12" cy="12" r="8"/><path d="M12 8v4l2.5 1.5"/>' },
+            Paid: { label: _t("Ödendi"), badge: "p-paid", icon: '<path d="M5 12.5l4.5 4.5L19 7.5"/>' },
+            Refunded: { label: _t("İade edildi"), badge: "p-refund", icon: '<path d="M9 14L4.5 9.5 9 5M4.5 9.5h10a5 5 0 010 10H11"/>' }
+        };
+
+        const state = { data: page.data, filters: { q: "", status: "", payment: "", district: "", from: "", to: "" }, page: 1, menuFor: null, activeId: null };
+
+        const $ = (s, el = document) => el.querySelector(s);
+        const $$ = (s, el = document) => [...el.querySelectorAll(s)];
+        const esc = s => String(s ?? "").replace(/[&<>"']/g, c => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" }[c]));
+        const fmtNum = n => Number(n).toLocaleString(document.documentElement.lang || "tr");
+        const fmtEUR = n => `${fmtNum(n)} €`;
+        const norm = s => String(s ?? "").toLocaleLowerCase("tr").normalize("NFD").replace(/[\u0300-\u036f]/g, "").replace(/\u0131/g, "i");
+        const parseISO = iso => { const [y, m, d] = iso.slice(0, 10).split("-").map(Number); return new Date(Date.UTC(y, m - 1, d)); };
+        const fmtDate = iso => parseISO(iso).toLocaleDateString(document.documentElement.lang || "tr", { day: "numeric", month: "short", year: "numeric", timeZone: "UTC" });
+        const fmtTime = iso => iso.slice(11, 16) === "00:00" ? "" : iso.slice(11, 16);
+        const fmtRange = (a, b) => a.slice(0, 4) === b.slice(0, 4)
+            ? `${parseISO(a).toLocaleDateString(document.documentElement.lang || "tr", { day: "numeric", month: "short", timeZone: "UTC" })} – ${fmtDate(b)}`
+            : `${fmtDate(a)} – ${fmtDate(b)}`;
+        const findById = id => state.data.find(r => r.id === id);
+        const statusMeta = v => STATUSES[v] || { label: v, badge: "b-wait" };
+        const paymentMeta = v => PAYMENTS[v] || { label: v, badge: "p-wait", icon: "" };
+        const statusBadge = v => `<span class="badge ${statusMeta(v).badge}">${esc(statusMeta(v).label)}</span>`;
+        const paymentBadge = v => `<span class="pay ${paymentMeta(v).badge}"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round">${paymentMeta(v).icon}</svg>${esc(paymentMeta(v).label)}</span>`;
+
+        let toastTimer;
+        function toast(msg) {
+            $("#toastText").textContent = msg;
+            $("#toast").classList.add("is-visible");
+            clearTimeout(toastTimer);
+            toastTimer = setTimeout(() => $("#toast").classList.remove("is-visible"), 4000);
+        }
+
+        function applyFilters(rows, f) {
+            const q = norm(f.q.trim());
+            let from = f.from, to = f.to;
+            if (from && to && from > to) [from, to] = [to, from];
+            return rows.filter(r => {
+                if (q && !norm(`${r.code} ${r.guestName} ${r.guestEmail} ${r.propertyName}`).includes(q)) return false;
+                if (f.status && r.status !== f.status) return false;
+                if (f.payment && r.payment !== f.payment) return false;
+                if (f.district && r.district !== f.district) return false;
+                if (from && r.checkOut <= from) return false;
+                if (to && r.checkIn > to) return false;
+                return true;
+            });
+        }
+
+        function rowHTML(r) {
+            return `<tr data-id="${r.id}">
+                <td class="c-id"><span class="rid" title="${r.id}">${r.code}</span></td>
+                <td class="c-guest" data-label="${_t("Misafir#2")}"><div class="two-line"><b>${esc(r.guestName)}</b><small>${esc(r.guestEmail)}</small></div></td>
+                <td class="c-prop" data-label="${_t("Konaklama#2")}"><div class="two-line"><b>${esc(r.propertyName)}</b><small>${esc(r.district)}</small></div></td>
+                <td class="c-dates" data-label="${_t("Tarihler")}"><div class="dates" title="${fmtDate(r.checkIn)} – ${fmtDate(r.checkOut)}">${fmtRange(r.checkIn, r.checkOut)}<small>${r.nights} ${_t("gece")}</small></div></td>
+                <td class="c-count t-center" data-label="${_t("Misafir#2")}"><span class="guests"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"><circle cx="12" cy="8" r="3.5"/><path d="M5 20c1-3.6 3.8-5.4 7-5.4s6 1.8 7 5.4"/></svg>${r.guestCount}</span></td>
+                <td class="c-amount t-right" data-label="${_t("Toplam tutar")}"><span class="amount">${fmtEUR(r.totalPrice)}</span></td>
+                <td class="c-status" data-label="${_t("Rezervasyon")}">${statusBadge(r.status)}</td>
+                <td class="c-pay" data-label="${_t("Ödeme")}">${paymentBadge(r.payment)}</td>
+                <td class="c-created" data-label="${_t("Oluşturulma")}"><div class="created">${fmtDate(r.createdAt)}<small>${fmtTime(r.createdAt)}</small></div></td>
+                <td class="c-act t-center"><button type="button" class="row-menu-btn" data-menu="${r.id}" aria-haspopup="menu" aria-expanded="false" aria-controls="rowMenu" aria-label="${r.code} ${_t("için işlemler")}">
+                    <svg viewBox="0 0 24 24" fill="currentColor"><circle cx="12" cy="5.5" r="1.7"/><circle cx="12" cy="12" r="1.7"/><circle cx="12" cy="18.5" r="1.7"/></svg></button></td>
+            </tr>`;
+        }
+
+        function renderTable({ highlight } = {}) {
+            const filtered = applyFilters(state.data, state.filters).sort((a, b) => b.createdAt.localeCompare(a.createdAt));
+            const total = filtered.length;
+            $("#exportIds").value = filtered.map(r => r.id).join(",");
+            $("#exportBtn").disabled = total === 0;
+            const pages = Math.max(1, Math.ceil(total / PAGE_SIZE));
+            if (highlight) {
+                const index = filtered.findIndex(r => r.id === highlight);
+                if (index >= 0) state.page = Math.floor(index / PAGE_SIZE) + 1;
+            }
+            state.page = Math.min(Math.max(1, state.page), pages);
+            const start = (state.page - 1) * PAGE_SIZE;
+            const items = filtered.slice(start, start + PAGE_SIZE);
+
+            $("#rBody").innerHTML = items.map(rowHTML).join("");
+            $("#table").classList.add("is-ready");
+            $("#table").hidden = total === 0;
+            $("#emptyState").hidden = total !== 0;
+            $("#pager").hidden = total === 0;
+            $("#resultCount").textContent = total;
+            $("#pagerInfo").innerHTML = total ? `<b>${start + 1}–${start + items.length}</b> ${_t("arası gösteriliyor · toplam")} <b>${total}</b> ${_t("kayıt")}` : "";
+
+            let nav = `<button type="button" class="pg" data-page="${state.page - 1}" ${state.page === 1 ? "disabled" : ""} aria-label="${_t("Önceki sayfa")}">
+                <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M15 6l-6 6 6 6"/></svg><span class="t">${_t("Önceki")}</span></button>`;
+            for (let i = 1; i <= pages; i++) nav += `<button type="button" class="pg" data-page="${i}" ${i === state.page ? 'aria-current="page"' : ""} aria-label="${_t("Sayfa")} ${i}">${i}</button>`;
+            nav += `<button type="button" class="pg" data-page="${state.page + 1}" ${state.page === pages ? "disabled" : ""} aria-label="${_t("Sonraki sayfa")}">
+                <span class="t">${_t("Sonraki")}</span><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M9 6l6 6-6 6"/></svg></button>`;
+            $("#pagerNav").innerHTML = nav;
+
+            $$("#filters .select").forEach(s => s.classList.toggle("is-set", !!s.value));
+            $$("#filters input[type=date]").forEach(s => s.classList.toggle("is-set", !!s.value));
+
+            if (highlight) {
+                const tr = $(`#rBody tr[data-id="${highlight}"]`);
+                if (tr) { tr.classList.add("is-updated"); setTimeout(() => tr.classList.remove("is-updated"), 1600); }
+            }
+        }
+
+        function readFilters() {
+            state.filters = { q: $("#fSearch").value, status: $("#fStatus").value, payment: $("#fPayment").value, district: $("#fDistrict").value, from: $("#fFrom").value, to: $("#fTo").value };
+        }
+        function onFilterChange() { readFilters(); state.page = 1; closeMenu(); renderTable(); }
+        function clearFilters() { $("#filters").reset(); onFilterChange(); }
+
+        function initTable() {
+            const params = new URLSearchParams(location.search);
+            if (params.get("status")) $("#fStatus").value = params.get("status");
+
+            let t;
+            $("#fSearch").addEventListener("input", () => { clearTimeout(t); t = setTimeout(onFilterChange, 120); });
+            ["#fStatus", "#fPayment", "#fDistrict", "#fFrom", "#fTo"].forEach(s => $(s).addEventListener("change", onFilterChange));
+            $("#clearFilters").addEventListener("click", clearFilters);
+            document.addEventListener("click", e => { if (e.target.closest("[data-clear-filters]")) clearFilters(); });
+
+            $("#pagerNav").addEventListener("click", e => {
+                const b = e.target.closest("[data-page]");
+                if (!b || b.disabled) return;
+                state.page = Number(b.dataset.page);
+                closeMenu();
+                renderTable();
+                $("#tableTitle").scrollIntoView({ behavior: "smooth", block: "start" });
+            });
+            $("#rBody").addEventListener("click", e => { const b = e.target.closest("[data-menu]"); if (b) openMenu(b); });
+            readFilters();
+        }
+
+        let menuBtn = null;
+        function openMenu(btn) {
+            const id = btn.dataset.menu;
+            if (state.menuFor === id) { closeMenu(); return; }
+            closeMenu();
+            const r = findById(id);
+            const menu = $("#rowMenu");
+            const ended = r.status === "Cancelled" || r.status === "Completed";
+            const cancelBtn = $('[data-action="cancel"]', menu);
+            cancelBtn.disabled = ended;
+            cancelBtn.title = ended ? `${statusMeta(r.status).label} durumundaki rezervasyon iptal edilemez.` : "";
+
+            menu.classList.add("is-open");
+            const rect = btn.getBoundingClientRect();
+            const mw = menu.offsetWidth, mh = menu.offsetHeight;
+            let left = rect.right - mw;
+            let top = rect.bottom + 6;
+            if (top + mh > window.innerHeight - 8) top = rect.top - mh - 6;
+            left = Math.max(8, Math.min(left, window.innerWidth - mw - 8));
+            menu.style.left = `${left}px`; menu.style.top = `${top}px`;
+
+            state.menuFor = id; menuBtn = btn;
+            btn.setAttribute("aria-expanded", "true");
+            $("button:not(:disabled)", menu).focus();
+        }
+        function closeMenu({ restoreFocus = false } = {}) {
+            $("#rowMenu").classList.remove("is-open");
+            if (menuBtn) { menuBtn.setAttribute("aria-expanded", "false"); if (restoreFocus) menuBtn.focus(); }
+            state.menuFor = null; menuBtn = null;
+        }
+
+        function initMenu() {
+            const menu = $("#rowMenu");
+            menu.addEventListener("click", e => {
+                const b = e.target.closest("[data-action]");
+                if (!b || b.disabled) return;
+                const id = state.menuFor;
+                closeMenu();
+                ({ detail: openDetail, edit: openEdit, status: openStatus, cancel: openCancel, note: openNote, delete: openDelete })[b.dataset.action](id);
+            });
+            menu.addEventListener("keydown", e => {
+                const items = $$("button:not(:disabled)", menu);
+                const i = items.indexOf(document.activeElement);
+                if (e.key === "ArrowDown") { e.preventDefault(); items[(i + 1) % items.length].focus(); }
+                if (e.key === "ArrowUp") { e.preventDefault(); items[(i - 1 + items.length) % items.length].focus(); }
+                if (e.key === "Tab") closeMenu();
+            });
+            document.addEventListener("click", e => {
+                if (state.menuFor && !e.target.closest("#rowMenu") && !e.target.closest("[data-menu]")) closeMenu();
+            });
+            window.addEventListener("resize", () => closeMenu());
+            document.addEventListener("scroll", () => closeMenu(), true);
+        }
+
+        let modalReturnFocus = null;
+        function openModal(id, recordId) {
+            modalReturnFocus = document.activeElement;
+            const m = document.getElementById(id);
+            $$("[data-id-field]", m).forEach(f => f.value = recordId);
+            m.classList.add("is-open");
+            m.setAttribute("aria-hidden", "false");
+            document.body.classList.add("no-scroll");
+            const focusable = m.querySelector("select, textarea, .dialog-foot .btn:last-child");
+            (focusable || m.querySelector("[data-close]")).focus();
+        }
+        function closeModal(m = document.querySelector(".modal.is-open")) {
+            if (!m) return;
+            m.classList.remove("is-open");
+            m.setAttribute("aria-hidden", "true");
+            if (!document.querySelector(".modal.is-open")) document.body.classList.remove("no-scroll");
+            if (modalReturnFocus) modalReturnFocus.focus();
+        }
+
+        const summaryHTML = r => `<span class="rid">${r.code}</span><span>${esc(r.guestName)} · ${esc(r.propertyName)}</span>`;
+
+        function openDetail(id) {
+            const r = findById(id); state.activeId = id;
+            $("#detailTitle").textContent = `${_t("Rezervasyon")} ${r.code}`;
+            $("#detailSub").textContent = `${fmtDate(r.createdAt)} ${fmtTime(r.createdAt)} ${_t("tarihinde oluşturuldu")}`;
+            const note = r.note ? `<div class="notes"><h3>${_t("Yönetici notu")}</h3><div class="note">${esc(r.note)}</div></div>` : "";
+            const cancelled = r.cancelledAt ? `<div><dt>${_t("İptal tarihi")}</dt><dd>${fmtDate(r.cancelledAt)}</dd></div>` : "";
+            $("#detailBody").innerHTML = `
+                <div class="detail-badges">${statusBadge(r.status)}${paymentBadge(r.payment)}</div>
+                <dl class="dl">
+                    <div><dt>${_t("Misafir#2")}</dt><dd>${esc(r.guestName)}${r.country ? ` · ${esc(r.country)}` : ""}</dd></div>
+                    <div><dt>E-posta</dt><dd>${esc(r.guestEmail)}</dd></div>
+                    <div><dt>${_t("Konaklama#2")}</dt><dd>${esc(r.propertyName)}</dd></div>
+                    <div><dt>${_t("Bölge")}</dt><dd>${esc(r.district)}${_t(", Milano")}</dd></div>
+                    <div><dt>${_t("Giriş")}</dt><dd>${fmtDate(r.checkIn)}</dd></div>
+                    <div><dt>${_t("Çıkış")}</dt><dd>${fmtDate(r.checkOut)}</dd></div>
+                    <div><dt>${_t("Gece#2")}</dt><dd>${r.nights} ${_t("gece")}</dd></div>
+                    <div><dt>${_t("Misafir sayısı")}</dt><dd>${r.guestCount} ${_t("kişi")}</dd></div>
+                    <div><dt>${_t("Ödeme yöntemi")}</dt><dd>${esc(r.method || "—")}</dd></div>
+                    ${cancelled}
+                </dl>
+                <div class="price-box">
+                    <div><span>${fmtEUR(r.nightlyPrice)} × ${r.nights} ${_t("gece")}</span><span>${fmtEUR(r.nightlyPrice * r.nights)}</span></div>
+                    <div class="total"><span>${_t("Toplam")}</span><span>${fmtEUR(r.totalPrice)}</span></div>
+                </div>${note}`;
+            openModal("detailModal", id);
+        }
+
+        function openEdit(id) {
+            location.href = `${page.editUrl}/${id}`;
+        }
+
+        function openStatus(id) {
+            const r = findById(id); state.activeId = id;
+            $("#statusSummary").innerHTML = summaryHTML(r);
+            $("#statusSelect").value = r.status;
+            $("#paymentSelect").value = r.payment;
+            openModal("statusModal", id);
+        }
+
+        function openCancel(id) {
+            const r = findById(id); state.activeId = id;
+            $("#cancelSummary").innerHTML = summaryHTML(r);
+            $("#cancelText").textContent = r.payment === "Paid"
+                ? `${_t("Bu rezervasyon iptal edilecek ve ödeme durumu \"İade edildi\" olarak işaretlenecek (")}${fmtEUR(r.totalPrice)}${_t("). Tarihler yeniden müsait olur.")}`
+                : _t("Bu rezervasyon iptal edilecek. Henüz ödeme alınmadığı için iade gerekmiyor. Tarihler yeniden müsait olur.");
+            openModal("cancelModal", id);
+        }
+
+        function openDelete(id) {
+            const r = findById(id); state.activeId = id;
+            $("#deleteSummary").innerHTML = summaryHTML(r);
+            openModal("deleteModal", id);
+        }
+
+        function openNote(id) {
+            const r = findById(id); state.activeId = id;
+            $("#noteSub").textContent = `${r.code} · ${r.guestName}`;
+            $("#noteText").value = r.note || "";
+            $("#noteCount").textContent = $("#noteText").value.length;
+            openModal("noteModal", id);
+        }
+
+        function initModals() {
+            $$(".modal").forEach(m => {
+                m.addEventListener("click", e => { if (e.target === m || e.target.closest("[data-close]")) closeModal(m); });
+                m.addEventListener("keydown", e => {
+                    if (e.key !== "Tab") return;
+                    const f = $$("button:not(:disabled), select, textarea, input:not([type=hidden])", m).filter(x => x.offsetParent !== null);
+                    if (!f.length) return;
+                    if (e.shiftKey && document.activeElement === f[0]) { e.preventDefault(); f[f.length - 1].focus(); }
+                    else if (!e.shiftKey && document.activeElement === f[f.length - 1]) { e.preventDefault(); f[0].focus(); }
+                });
+            });
+            document.addEventListener("keydown", e => {
+                if (e.key !== "Escape") return;
+                if (document.querySelector(".modal.is-open")) closeModal();
+                else if (state.menuFor) closeMenu({ restoreFocus: true });
+            });
+            $("#detailToStatus").addEventListener("click", () => { const id = state.activeId; closeModal(); openStatus(id); });
+            $("#noteText").addEventListener("input", e => { $("#noteCount").textContent = e.target.value.length; });
+        }
+
+        document.addEventListener("DOMContentLoaded", () => {
+            initTable();
+            initMenu();
+            initModals();
+            renderTable({ highlight: page.highlight });
+            if (page.message) toast(page.message);
+        });
+    })();
+</script>

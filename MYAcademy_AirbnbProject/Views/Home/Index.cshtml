@@ -1,0 +1,1751 @@
+﻿@using System.Globalization
+@using MYAcademy_AirbnbProject.Dtos.PublicDtos
+@using MYAcademy_AirbnbProject.Helpers
+@model PublicHomeDto
+@{
+    Layout = null;
+    var tr = CultureInfo.CurrentCulture;
+    var colors = new[] { "#C9826B", "#6B8F87", "#7C7AA8", "#B08B5A", "#5E86A8", "#A86B8C" };
+
+    var stays = Model.Stays.Select(s => new
+    {
+        id = s.HouseId,
+        title = s.Title,
+        city = "Milano",
+        district = s.DistrictName,
+        region = s.CategoryName,
+        description = s.Description,
+        pricePerNight = s.PricePerNight,
+        rating = s.Rating,
+        reviewCount = s.ReviewCount,
+        guestCapacity = s.GuestCapacity,
+        bedroomCount = s.BedroomCount,
+        bedCount = s.BedCount,
+        bathroomCount = s.BathroomCount,
+        squareMeters = s.SquareMeters,
+        category = s.CategoryId,
+        tags = Array.Empty<string>(),
+        collections = Model.Categories.Any(c => c.IsShowcase && c.CategoryId == s.CategoryId) ? new[] { s.CategoryId } : Array.Empty<string>(),
+        amenities = s.AmenityNames,
+        images = s.Images,
+        isFeatured = s.IsFeatured,
+        isGuestFavorite = s.IsGuestFavorite,
+        badge = s.Badge == null ? null : L[s.Badge].Value
+    });
+
+    var categories = Model.Categories.Select(c => new
+    {
+        slug = c.CategoryId,
+        name = c.CategoryName,
+        icon = CategoryIcons.All.ContainsKey(c.Icon ?? "") ? "cat-" + c.Icon : "c-city"
+    });
+
+    var destinations = Model.Districts.Take(6).Select(d => new
+    {
+        slug = d.DistrictId,
+        name = d.DistrictName,
+        stayCount = d.StayCount,
+        match = new[] { d.DistrictName },
+        image = d.ImageUrl,
+        alt = d.DistrictName + ", Milano"
+    });
+
+    var collections = Model.Categories.Where(c => c.IsShowcase).Take(4).Select(c => new
+    {
+        slug = c.CategoryId,
+        name = c.CategoryName,
+        description = c.Description,
+        image = c.ImageUrl,
+        alt = L["{0} konaklamaları", c.CategoryName].Value
+    });
+
+    var reviews = Model.Reviews.Take(3).Select((r, i) => new
+    {
+        id = r.ReviewId,
+        name = r.CustomerName,
+        house = r.HouseTitle,
+        city = r.DistrictName,
+        rating = r.Rating,
+        date = r.CreatedDate.ToString("MMMM yyyy", tr),
+        color = colors[i % colors.Length],
+        text = r.Comment
+    });
+}
+@functions {
+    static readonly string[] JsKeys =
+    {
+        "banyo#1",
+        "değerlendirme#1",
+        "gece ·#1",
+        "gece#1",
+        "konaklama#1",
+        "misafir ·#1",
+        "misafir#1",
+        "yatak odası#1",
+        "yatak ·#1",
+        "yatak#1",
+        "yetişkin#1",
+        "çocuk#1",
+        ", fotoğraf",
+        "/ gece",
+        "5 üzerinden",
+        "Aramanıza uygun konaklama bulunamadı",
+        "Beğendiğiniz konaklamaların kartındaki kalp ikonuna dokunun; burada sizin için saklayalım.",
+        "Destinasyon, kategori ve koleksiyonlarla aradığınız konaklamaya birkaç dokunuşta ulaşın.",
+        "Evet. İptal edilen rezervasyonun tarihleri yeniden müsait hale gelir; ödeme yapıldıysa tutar iade edilir.",
+        "Eşleşen sonuçlar",
+        "Farklı bir destinasyon, kategori veya misafir sayısı deneyebilir ya da filtreleri temizleyerek tüm konaklamaları görebilirsiniz.",
+        "Favorilerde",
+        "Favorilerden çıkar",
+        "Favorilere ekle",
+        "Favorilerime eklediğim evleri nasıl bulabilirim?",
+        "Filtreleri temizle#2",
+        "Fiyatlara neler dahildir?",
+        "Gecelik fiyat ve seçtiğiniz tarihlere göre tahmini toplam, arama sonuçlarında doğrudan gösterilir.",
+        "Giriş tarihi bugünden önce olamaz.",
+        "Görsel yüklenemedi",
+        "Güvenli Rezervasyon Deneyimi",
+        "Hangi semtte kalmalıyım?",
+        "Henüz değerlendirme yok",
+        "Henüz favori konaklamanız yok",
+        "Kartlarda gösterilen tutar gecelik fiyattır. Tarih seçtiğinizde gece sayısına göre toplam tutar hesaplanır. Rezervasyon anındaki gecelik fiyat, sonradan değişse bile rezervasyonunuz için korunur.",
+        "Kolay ve Hızlı Keşif",
+        "Koleksiyonu keşfet",
+        "Konaklama kartlarındaki kalp ikonuna dokunarak favori ekleyebilirsiniz. Sağ üstteki kalp ikonuna tıkladığınızda yalnızca favorileriniz listelenir. Favoriler bu tarayıcıda saklanır.",
+        "Konaklamayı seçip tarih ve misafir sayınızı belirledikten sonra rezervasyon talebinizi oluşturabilirsiniz. Talebiniz ekibimiz tarafından onaylandığında rezervasyonunuz kesinleşir.",
+        "Listelenen her konaklamanın fotoğraf, konum ve olanak bilgileri yayına alınmadan önce gözden geçirilecek şekilde tasarlandı.",
+        "Lütfen çıkış tarihini seçin.",
+        "Lütfen önce giriş tarihini seçin.",
+        "Menüyü aç",
+        "Menüyü kapat",
+        "Misafir ekleyin",
+        "Popüler destinasyonlar",
+        "Rezervasyon adımları, kişisel bilgilerinizi gereğinden fazla istemeyen sade bir akış olarak planlandı.",
+        "Rezervasyonumu iptal edebilir miyim?",
+        "Sonraki fotoğraf",
+        "Stayora üzerinden nasıl rezervasyon yapabilirim?",
+        "Tek seferde en fazla 90 gecelik konaklama aranabilir.",
+        "Toplam tutar için tarih seçin",
+        "Tüm Konaklamalar",
+        "Tüm konaklamaları göster",
+        "Tümünü temizle",
+        "Yeni",
+        "banyo",
+        "değerlendirme)",
+        "favori konaklama",
+        "filtresini kaldır",
+        "gece",
+        "gece için tahmini toplam",
+        "gece · toplam",
+        "koleksiyonunu göster",
+        "konaklama",
+        "konaklamalarını göster",
+        "misafir",
+        "misafir ·",
+        "m². Toplam tutarı görmek için yukarıdan tarih seçin.",
+        "puan",
+        "seçili konaklama",
+        "yatak odası#2",
+        "yatak ·",
+        "yetişkin",
+        "· Milano",
+        "Çıkış tarihi, giriş tarihinden sonra olmalıdır.",
+        "Önceki fotoğraf",
+        "Özenle Seçilmiş Evler",
+        "çocuk",
+        "İlk ziyaretiniz için Duomo ve Brera merkezi konumlarıyla öne çıkar. Akşam hayatı için Navigli, modern Milano için Porta Nuova ve Isola, sakin bir konaklama için Città Studi iyi seçeneklerdir.",
+        "Şeffaf Fiyatlandırma",
+        "” için eşleşme yok. Aramayı yine de çalıştırabilirsiniz."
+    };
+}
+<!DOCTYPE html>
+<html lang="@System.Globalization.CultureInfo.CurrentUICulture.TwoLetterISOLanguageName">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>@L["Stayora — Milano'da size özel konaklamalar"]</title>
+<meta name="description" content="@L["Stayora ile şehrin kalbinden doğanın sessizliğine, size özel konaklamaları keşfedin."]">
+<meta name="theme-color" content="#FAFAF8">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link rel="preconnect" href="https://images.unsplash.com">
+<link href="https://fonts.googleapis.com/css2?family=Instrument+Serif:ital@@0;1&family=Inter:wght@@400;500;600;700&display=swap" rel="stylesheet">
+
+<script>
+    function imgLoaded(el){ el.classList.add("is-loaded"); }
+  function imgFailed(el){ el.parentElement.classList.add("is-broken"); }
+</script>
+<style>
+:root{
+  --bg:#FAFAF8;
+  --card:#FFFFFF;
+  --text:#242424;
+  --muted:#777777;
+  --accent:#E76F51;
+  --accent-dark:#D35B3E;
+  --accent-soft:#FBEDE8;
+  --border:#EAEAEA;
+  --sand:#F2EFEA;
+  --danger:#C2412D;
+
+  --max:1320px;
+  --gutter:40px;
+  --nav-h:76px;
+
+  --r-sm:10px;
+  --r-md:14px;
+  --r-lg:20px;
+  --r-xl:28px;
+
+  --shadow-sm:0 1px 2px rgba(36,36,36,.05);
+  --shadow-md:0 6px 24px rgba(36,36,36,.08);
+  --shadow-lg:0 16px 48px rgba(36,36,36,.12);
+
+  --font-sans:"Inter",system-ui,-apple-system,"Segoe UI",Roboto,Arial,sans-serif;
+  --font-serif:"Instrument Serif",Georgia,"Times New Roman",serif;
+  --ease:cubic-bezier(.2,.7,.2,1);
+}
+
+*,*::before,*::after{box-sizing:border-box}
+html{scroll-behavior:smooth;-webkit-text-size-adjust:100%}
+body{
+  margin:0;background:var(--bg);color:var(--text);
+  font-family:var(--font-sans);font-size:15px;line-height:1.55;
+  -webkit-font-smoothing:antialiased;overflow-x:hidden;
+}
+img{display:block;max-width:100%}
+a{color:inherit;text-decoration:none}
+button{font:inherit;color:inherit;background:none;border:0;cursor:pointer;padding:0}
+input,select{font:inherit;color:inherit}
+h1,h2,h3,h4,p{margin:0}
+ul{margin:0;padding:0;list-style:none}
+svg{flex-shrink:0}
+.icon{width:20px;height:20px;stroke:currentColor;fill:none;stroke-width:1.6;stroke-linecap:round;stroke-linejoin:round}
+.icon-sm{width:16px;height:16px}
+.icon-xs{width:14px;height:14px}
+.sr-only{position:absolute;width:1px;height:1px;padding:0;margin:-1px;overflow:hidden;clip:rect(0,0,0,0);white-space:nowrap;border:0}
+:focus-visible{outline:2px solid var(--text);outline-offset:2px;border-radius:6px}
+
+.container{width:100%;max-width:calc(var(--max) + var(--gutter)*2);margin:0 auto;padding:0 var(--gutter)}
+section{scroll-margin-top:calc(var(--nav-h) + 12px)}
+.section{padding:96px 0 0}
+
+.section-head{display:flex;align-items:flex-end;justify-content:space-between;gap:24px;margin-bottom:32px}
+.eyebrow{display:inline-block;font-size:12px;font-weight:600;letter-spacing:.08em;text-transform:uppercase;color:var(--accent);margin-bottom:10px}
+.section-title{font-family:var(--font-serif);font-weight:400;font-size:44px;line-height:1.08;letter-spacing:-.01em}
+.section-sub{color:var(--muted);margin-top:10px;font-size:16px;max-width:520px}
+.link-arrow{display:inline-flex;align-items:center;gap:6px;font-weight:600;font-size:14px;white-space:nowrap;border-bottom:1px solid currentColor;padding-bottom:2px}
+.link-arrow:hover{color:var(--accent)}
+
+.btn{display:inline-flex;align-items:center;justify-content:center;gap:8px;height:48px;padding:0 22px;border-radius:999px;font-weight:600;font-size:15px;transition:background .2s,color .2s,border-color .2s,transform .2s}
+.btn-accent{background:var(--accent);color:#fff}
+.btn-accent:hover{background:var(--accent-dark)}
+.btn-dark{background:var(--text);color:#fff}
+.btn-dark:hover{background:#000}
+.btn-outline{border:1px solid var(--text);background:transparent}
+.btn-outline:hover{background:var(--text);color:#fff}
+.btn-light{background:#fff;color:var(--text)}
+.btn-light:hover{background:var(--sand)}
+
+.nav{position:sticky;top:0;z-index:50;background:rgba(250,250,248,.92);backdrop-filter:saturate(1.4) blur(12px);-webkit-backdrop-filter:saturate(1.4) blur(12px);border-bottom:1px solid transparent;transition:border-color .25s}
+.nav.is-scrolled{border-bottom-color:var(--border)}
+.nav-inner{height:var(--nav-h);display:flex;align-items:center;justify-content:space-between;gap:24px}
+.logo{display:inline-flex;align-items:center;gap:10px;font-weight:700;font-size:21px;letter-spacing:-.03em}
+.logo-mark{width:32px;height:32px}
+.nav-links{display:flex;align-items:center;gap:4px}
+.nav-links a{position:relative;padding:10px 14px;border-radius:999px;font-size:14.5px;font-weight:500;color:#4a4a4a;transition:color .2s,background .2s}
+.nav-links a:hover{color:var(--text);background:var(--sand)}
+.nav-links a.is-active{color:var(--text)}
+.nav-links a.is-active::after{content:"";position:absolute;left:50%;bottom:3px;width:4px;height:4px;margin-left:-2px;border-radius:50%;background:var(--accent)}
+.nav-actions{display:flex;align-items:center;gap:6px}
+.nav-host{font-size:14px;font-weight:600;padding:10px 14px;border-radius:999px;transition:background .2s}
+.nav-host:hover{background:var(--sand)}
+.icon-btn{position:relative;display:inline-flex;align-items:center;justify-content:center;width:42px;height:42px;border-radius:50%;transition:background .2s}
+.icon-btn:hover{background:var(--sand)}
+.lang-btn{display:inline-flex;align-items:center;gap:6px;height:42px;padding:0 12px;border-radius:999px;font-size:13px;font-weight:600;transition:background .2s}
+.lang-btn:hover{background:var(--sand)}
+.icon-btn.is-on{color:var(--accent)}
+.fav-count{position:absolute;top:4px;right:2px;min-width:18px;height:18px;padding:0 5px;border-radius:999px;background:var(--accent);color:#fff;font-size:10.5px;font-weight:700;display:flex;align-items:center;justify-content:center;border:2px solid var(--bg)}
+.fav-count[hidden]{display:none}
+.account-btn{display:inline-flex;align-items:center;gap:8px;height:42px;padding:0 6px 0 12px;border:1px solid var(--border);border-radius:999px;background:#fff;margin-left:6px;transition:box-shadow .2s}
+.account-btn:hover{box-shadow:var(--shadow-md)}
+.account-avatar{width:30px;height:30px;border-radius:50%;background:var(--text);color:#fff;display:flex;align-items:center;justify-content:center}
+.hamburger{display:none}
+
+.mobile-menu{display:none}
+
+.hero{padding-top:8px}
+.hero-media{position:relative;height:min(76vh,700px);min-height:520px;border-radius:var(--r-xl);overflow:hidden;background:var(--sand)}
+.hero-media img{width:100%;height:100%;object-fit:cover}
+.hero-media::after{content:"";position:absolute;inset:0;background:linear-gradient(180deg,rgba(0,0,0,0) 35%,rgba(0,0,0,.52) 100%);pointer-events:none}
+.hero-content{position:absolute;left:56px;right:56px;bottom:112px;z-index:2;color:#fff;max-width:720px}
+.hero-kicker{display:inline-flex;align-items:center;gap:8px;font-size:13px;font-weight:500;padding:7px 14px;border-radius:999px;background:rgba(255,255,255,.16);border:1px solid rgba(255,255,255,.28);backdrop-filter:blur(8px);-webkit-backdrop-filter:blur(8px);margin-bottom:22px}
+.hero-kicker .dot{width:6px;height:6px;border-radius:50%;background:var(--accent)}
+.hero h1{font-family:var(--font-serif);font-weight:400;font-size:clamp(44px,6.2vw,84px);line-height:1;letter-spacing:-.02em}
+.hero h1 em{font-style:italic}
+.hero p.lead{font-size:18px;line-height:1.55;margin-top:18px;max-width:520px;color:rgba(255,255,255,.9)}
+.hero-credit{position:absolute;right:24px;top:22px;z-index:2;font-size:12px;color:rgba(255,255,255,.85);display:flex;align-items:center;gap:6px}
+
+.search-wrap{position:relative;z-index:5;margin:-56px auto 0;max-width:1040px;padding:0 24px}
+.search{display:grid;grid-template-columns:1.35fr 1fr 1fr 1.05fr auto;align-items:stretch;background:#fff;border:1px solid var(--border);border-radius:999px;box-shadow:var(--shadow-lg);padding:8px}
+.field{position:relative;display:flex;flex-direction:column;justify-content:center;padding:10px 22px;border-radius:999px;cursor:text;min-width:0;transition:background .2s}
+.field:hover{background:#F6F5F2}
+.field + .field::before{content:"";position:absolute;left:0;top:22%;height:56%;width:1px;background:var(--border)}
+.field:hover::before,.field:hover + .field::before,.field.is-focus::before,.field.is-focus + .field::before{opacity:0}
+.field.is-focus{background:#F6F5F2}
+.field label,.field .field-label{font-size:12px;font-weight:600;letter-spacing:.01em;margin-bottom:2px}
+.field input{border:0;outline:0;background:transparent;font-size:14.5px;color:var(--text);padding:0;width:100%;min-width:0}
+.field input::placeholder{color:#9a9a9a}
+.field input[type=date]{color:var(--text);cursor:pointer;height:22px}
+.field input[type=date]:invalid,.field input[type=date].is-empty{color:#9a9a9a}
+.field input[type=date]::-webkit-calendar-picker-indicator{opacity:.45;cursor:pointer}
+.field.has-error{background:#FDF1EE}
+.guest-trigger{text-align:left;font-size:14.5px;color:#9a9a9a;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.guest-trigger.has-value{color:var(--text)}
+.search-btn{display:inline-flex;align-items:center;gap:10px;height:60px;padding:0 26px;margin-left:6px;border-radius:999px;background:var(--accent);color:#fff;font-weight:600;font-size:15px;white-space:nowrap;transition:background .2s}
+.search-btn:hover{background:var(--accent-dark)}
+.search-error{max-width:1040px;margin:12px auto 0;padding:0 48px;font-size:13.5px;color:var(--danger);display:flex;align-items:center;gap:8px;min-height:20px}
+.search-error:empty{display:none}
+
+.popover{position:absolute;top:calc(100% + 14px);background:#fff;border:1px solid var(--border);border-radius:var(--r-lg);box-shadow:var(--shadow-lg);padding:18px;z-index:20;opacity:0;visibility:hidden;transform:translateY(-6px);transition:opacity .18s,transform .18s,visibility .18s}
+.popover.is-open{opacity:1;visibility:visible;transform:none}
+.suggest{left:0;width:360px}
+.suggest-title{font-size:12px;font-weight:600;color:var(--muted);text-transform:uppercase;letter-spacing:.06em;padding:4px 8px 10px}
+.suggest-item{display:flex;align-items:center;gap:14px;width:100%;padding:8px;border-radius:var(--r-sm);text-align:left}
+.suggest-item:hover,.suggest-item.is-hl{background:#F6F5F2}
+.suggest-icon{width:44px;height:44px;border-radius:12px;background:var(--sand);display:flex;align-items:center;justify-content:center;color:var(--text)}
+.suggest-item strong{display:block;font-size:14.5px;font-weight:600}
+.suggest-item span{display:block;font-size:13px;color:var(--muted)}
+.suggest-empty{padding:10px 8px;font-size:14px;color:var(--muted)}
+.guests{right:0;width:340px}
+.guest-row{display:flex;align-items:center;justify-content:space-between;padding:14px 4px}
+.guest-row + .guest-row{border-top:1px solid var(--border)}
+.guest-row strong{display:block;font-size:15px;font-weight:600}
+.guest-row span{font-size:13px;color:var(--muted)}
+.stepper{display:flex;align-items:center;gap:14px}
+.stepper button{width:34px;height:34px;border-radius:50%;border:1px solid #cfcfcf;display:flex;align-items:center;justify-content:center;transition:border-color .2s,opacity .2s}
+.stepper button:hover:not(:disabled){border-color:var(--text)}
+.stepper button:disabled{opacity:.3;cursor:not-allowed}
+.stepper output{min-width:18px;text-align:center;font-weight:600}
+
+.dest-grid{display:grid;grid-template-columns:repeat(6,1fr);gap:18px}
+.dest-card{position:relative;display:block;text-align:left;border-radius:var(--r-lg);overflow:hidden;aspect-ratio:3/4;background:var(--sand);isolation:isolate}
+.dest-card img{width:100%;height:100%;object-fit:cover;transition:transform .7s var(--ease)}
+.dest-card::after{content:"";position:absolute;inset:0;background:linear-gradient(180deg,rgba(0,0,0,0) 50%,rgba(0,0,0,.55));z-index:1}
+.dest-card:hover img{transform:scale(1.05)}
+.dest-info{position:absolute;left:18px;right:18px;bottom:16px;color:#fff;z-index:2}
+.dest-info strong{display:block;font-size:19px;font-weight:600;letter-spacing:-.01em}
+.dest-info span{font-size:13px;opacity:.88}
+.dest-go{position:absolute;right:14px;top:14px;z-index:2;width:34px;height:34px;border-radius:50%;background:rgba(255,255,255,.92);color:var(--text);display:flex;align-items:center;justify-content:center;opacity:0;transform:translateY(-4px);transition:opacity .25s,transform .25s}
+.dest-card:hover .dest-go,.dest-card:focus-visible .dest-go{opacity:1;transform:none}
+.dest-card.is-selected{outline:2px solid var(--accent);outline-offset:3px}
+
+.cat-bar{position:sticky;top:var(--nav-h);z-index:30;background:rgba(250,250,248,.95);backdrop-filter:blur(10px);-webkit-backdrop-filter:blur(10px);border-bottom:1px solid var(--border);margin-bottom:24px}
+.cat-inner{display:flex;align-items:center;gap:16px}
+.cats{display:flex;gap:30px;overflow-x:auto;scrollbar-width:none;-ms-overflow-style:none;flex:1;scroll-snap-type:x proximity}
+.cats::-webkit-scrollbar{display:none}
+.cat{display:flex;flex-direction:column;align-items:center;gap:8px;padding:16px 2px 14px;color:var(--muted);font-size:13px;font-weight:500;white-space:nowrap;border-bottom:2px solid transparent;transition:color .2s,border-color .2s;scroll-snap-align:start}
+.cat .icon{width:24px;height:24px;stroke-width:1.5}
+.cat:hover{color:var(--text);border-bottom-color:#d6d6d6}
+.cat.is-active{color:var(--text);border-bottom-color:var(--text);font-weight:600}
+.sort{position:relative;display:flex;align-items:center;gap:8px;height:42px;padding:0 14px;border:1px solid var(--border);border-radius:12px;background:#fff;font-size:13.5px;font-weight:500;flex-shrink:0}
+.sort select{appearance:none;-webkit-appearance:none;border:0;background:transparent;outline:0;font-weight:600;padding-right:18px;cursor:pointer}
+.sort .chev{position:absolute;right:12px;pointer-events:none}
+
+.results-meta{display:flex;align-items:center;flex-wrap:wrap;gap:10px;margin-bottom:24px;min-height:34px}
+.results-count{font-size:14.5px;font-weight:600;margin-right:6px}
+.results-count span{color:var(--muted);font-weight:400}
+.chip{display:inline-flex;align-items:center;gap:6px;height:32px;padding:0 8px 0 12px;border-radius:999px;background:#fff;border:1px solid var(--border);font-size:13px;font-weight:500}
+.chip button{width:20px;height:20px;border-radius:50%;display:flex;align-items:center;justify-content:center;color:var(--muted)}
+.chip button:hover{background:var(--sand);color:var(--text)}
+.chip.chip-accent{background:var(--accent-soft);border-color:#F4D3C8;color:#9b3d26}
+.clear-link{font-size:13px;font-weight:600;text-decoration:underline;text-underline-offset:3px;padding:6px}
+.clear-link:hover{color:var(--accent)}
+
+.stay-grid{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:40px 24px}
+.stay-card{position:relative;cursor:pointer;border-radius:var(--r-md);outline:none}
+.stay-card:focus-visible{outline:2px solid var(--text);outline-offset:6px}
+.media{position:relative;aspect-ratio:20/19;border-radius:var(--r-md);overflow:hidden;background:var(--sand)}
+.media-track{display:flex;height:100%;transition:transform .45s var(--ease)}
+.media-slide{position:relative;flex:0 0 100%;height:100%}
+.media-slide img{width:100%;height:100%;object-fit:cover;opacity:0;transition:opacity .4s,transform .6s var(--ease)}
+.media-slide img.is-loaded{opacity:1}
+.stay-card:hover .media-slide img{transform:scale(1.025)}
+
+.img-fallback{position:absolute;inset:0;display:none;flex-direction:column;align-items:center;justify-content:center;gap:10px;background:repeating-linear-gradient(135deg,#F2EFEA 0 12px,#EFEBE5 12px 24px);color:#a39d94;font-size:12.5px;font-weight:500;text-align:center;padding:16px}
+.img-fallback .icon{width:30px;height:30px;stroke-width:1.3}
+.is-broken > .img-fallback{display:flex}
+.is-broken > img{display:none}
+
+.badge{position:absolute;top:14px;left:14px;z-index:3;padding:6px 11px;border-radius:999px;background:#fff;font-size:12px;font-weight:600;box-shadow:var(--shadow-sm);letter-spacing:-.005em}
+.badge-new{background:var(--text);color:#fff}
+.fav-btn{position:absolute;top:10px;right:10px;z-index:3;width:38px;height:38px;border-radius:50%;display:flex;align-items:center;justify-content:center;transition:transform .15s}
+.fav-btn svg{width:24px;height:24px;stroke:#fff;stroke-width:2;fill:rgba(0,0,0,.35);transition:fill .2s,stroke .2s}
+.fav-btn:hover{transform:scale(1.08)}
+.fav-btn:active{transform:scale(.92)}
+.fav-btn.is-fav svg{fill:var(--accent);stroke:#fff}
+.g-nav{position:absolute;top:50%;z-index:3;width:32px;height:32px;margin-top:-16px;border-radius:50%;background:rgba(255,255,255,.94);box-shadow:var(--shadow-sm);display:flex;align-items:center;justify-content:center;opacity:0;transition:opacity .2s,transform .2s}
+.g-nav:hover{transform:scale(1.06)}
+.g-prev{left:10px}.g-next{right:10px}
+.stay-card:hover .g-nav,.g-nav:focus-visible{opacity:1}
+.g-nav[disabled]{opacity:0!important;pointer-events:none}
+.g-dots{position:absolute;bottom:12px;left:0;right:0;z-index:3;display:flex;justify-content:center;gap:5px;pointer-events:none}
+.g-dots i{width:6px;height:6px;border-radius:50%;background:rgba(255,255,255,.6);transition:background .2s,transform .2s}
+.g-dots i.is-active{background:#fff;transform:scale(1.15)}
+
+.stay-body{padding-top:14px}
+.stay-row{display:flex;justify-content:space-between;align-items:flex-start;gap:12px}
+.stay-title{font-size:15px;font-weight:600;line-height:1.35;letter-spacing:-.005em}
+.stay-rating{display:inline-flex;align-items:center;gap:4px;font-size:14px;white-space:nowrap}
+.stay-rating .icon{fill:var(--text);stroke:none;width:13px;height:13px}
+.stay-rating span{color:var(--muted)}
+.stay-loc{color:var(--muted);font-size:14px;margin-top:2px}
+.stay-specs{color:var(--muted);font-size:14px}
+.stay-price{margin-top:8px;font-size:15px}
+.stay-price strong{font-weight:700}
+.stay-price span{color:var(--muted)}
+.stay-total{font-size:13px;color:var(--muted);margin-top:1px;text-decoration:underline;text-decoration-color:#d4d4d4;text-underline-offset:3px}
+
+.empty{grid-column:1/-1;display:flex;flex-direction:column;align-items:center;text-align:center;padding:72px 24px;border:1px dashed #DCDCDC;border-radius:var(--r-lg);background:#fff}
+.empty-art{width:88px;height:88px;border-radius:50%;background:var(--sand);display:flex;align-items:center;justify-content:center;margin-bottom:20px;color:var(--text)}
+.empty-art .icon{width:36px;height:36px;stroke-width:1.3}
+.empty h3{font-size:20px;font-weight:600;letter-spacing:-.01em}
+.empty p{color:var(--muted);margin-top:8px;max-width:420px}
+.empty .btn{margin-top:22px;height:44px}
+
+.coll-grid{display:grid;grid-template-columns:1.25fr 1fr 1fr;grid-template-rows:280px 280px;gap:18px}
+.coll-card{position:relative;border-radius:var(--r-lg);overflow:hidden;background:var(--sand);text-align:left;isolation:isolate;display:block;width:100%;height:100%}
+.coll-card:first-child{grid-row:span 2}
+.coll-card:nth-child(4){grid-column:span 2}
+.coll-card img{width:100%;height:100%;object-fit:cover;transition:transform .8s var(--ease)}
+.coll-card:hover img{transform:scale(1.04)}
+.coll-card::after{content:"";position:absolute;inset:0;background:linear-gradient(180deg,rgba(0,0,0,.05) 30%,rgba(0,0,0,.6));z-index:1}
+.coll-info{position:absolute;left:28px;right:28px;bottom:26px;color:#fff;z-index:2}
+.coll-info .count{display:inline-block;font-size:12px;font-weight:600;padding:5px 10px;border-radius:999px;background:rgba(255,255,255,.18);border:1px solid rgba(255,255,255,.3);backdrop-filter:blur(6px);-webkit-backdrop-filter:blur(6px);margin-bottom:12px}
+.coll-info h3{font-family:var(--font-serif);font-weight:400;font-size:34px;line-height:1.05}
+.coll-info p{font-size:14.5px;opacity:.9;margin-top:8px;max-width:360px}
+.coll-info .more{display:inline-flex;align-items:center;gap:6px;margin-top:14px;font-size:13.5px;font-weight:600}
+.coll-card:hover .more .icon{transform:translateX(3px)}
+.more .icon{transition:transform .2s}
+
+.popular-band{margin-top:96px;padding:80px 0 88px;background:#fff;border-top:1px solid var(--border);border-bottom:1px solid var(--border)}
+.popular-band .section-head{margin-bottom:32px}
+.rank{position:absolute;left:14px;bottom:14px;z-index:3;font-family:var(--font-serif);font-size:44px;line-height:1;color:#fff;text-shadow:0 2px 12px rgba(0,0,0,.35)}
+
+.why{display:grid;grid-template-columns:1fr 1.6fr;gap:80px;align-items:start}
+.why-intro p{color:var(--muted);font-size:16px;margin-top:16px;max-width:400px}
+.why-grid{display:grid;grid-template-columns:1fr 1fr;gap:0}
+.why-item{padding:28px 28px 32px 0;border-top:1px solid var(--border)}
+.why-item:nth-child(even){padding-left:28px;border-left:1px solid var(--border)}
+.why-icon{width:44px;height:44px;border-radius:12px;border:1px solid var(--border);background:#fff;display:flex;align-items:center;justify-content:center;margin-bottom:18px}
+.why-icon .icon{width:22px;height:22px;stroke-width:1.5}
+.why-item h3{font-size:17px;font-weight:600;letter-spacing:-.01em}
+.why-item p{color:var(--muted);font-size:14.5px;margin-top:6px}
+
+.editorial{display:grid;grid-template-columns:1.15fr 1fr;background:var(--text);color:#fff;border-radius:var(--r-xl);overflow:hidden;min-height:560px}
+.editorial-media{position:relative;background:#333}
+.editorial-media img{width:100%;height:100%;object-fit:cover;position:absolute;inset:0}
+.editorial-media .img-fallback{background:#2f2f2f;color:#777}
+.editorial-body{padding:72px 64px;display:flex;flex-direction:column;justify-content:center}
+.editorial-body .eyebrow{color:#F2A58F}
+.editorial-body h2{font-family:var(--font-serif);font-weight:400;font-size:52px;line-height:1.04;letter-spacing:-.01em}
+.editorial-body h2 em{font-style:italic;color:#F2A58F}
+.editorial-body p{color:rgba(255,255,255,.72);font-size:17px;margin-top:20px;max-width:420px}
+.editorial-list{margin-top:32px;display:grid;gap:14px}
+.editorial-list li{display:flex;align-items:center;gap:12px;font-size:14.5px;color:rgba(255,255,255,.85);padding-bottom:14px;border-bottom:1px solid rgba(255,255,255,.12)}
+.editorial-list li span{font-family:var(--font-serif);font-size:20px;color:#F2A58F;width:28px}
+.editorial-body .btn{margin-top:36px;align-self:flex-start}
+
+.review-grid{display:grid;grid-template-columns:repeat(3,1fr);gap:24px}
+.review{background:#fff;border:1px solid var(--border);border-radius:var(--r-lg);padding:30px;display:flex;flex-direction:column}
+.stars{display:flex;gap:3px;color:var(--text)}
+.stars .icon{width:15px;height:15px;fill:currentColor;stroke:none}
+.stars .off{color:#DADADA}
+.review blockquote{margin:18px 0 26px;font-size:16px;line-height:1.6;flex:1}
+.reviewer{display:flex;align-items:center;gap:12px;padding-top:20px;border-top:1px solid var(--border)}
+.avatar{width:42px;height:42px;border-radius:50%;display:flex;align-items:center;justify-content:center;font-weight:600;font-size:14px;color:#fff}
+.reviewer strong{display:block;font-size:14.5px;font-weight:600}
+.reviewer span{font-size:13px;color:var(--muted)}
+
+.faq{display:grid;grid-template-columns:1fr 1.6fr;gap:80px}
+.faq-intro p{color:var(--muted);margin-top:14px;max-width:360px}
+.acc-item{border-bottom:1px solid var(--border)}
+.acc-item:first-child{border-top:1px solid var(--border)}
+.acc-btn{width:100%;display:flex;align-items:center;justify-content:space-between;gap:20px;padding:24px 0;text-align:left;font-size:17px;font-weight:500;letter-spacing:-.005em}
+.acc-btn:hover{color:var(--accent)}
+.acc-sign{position:relative;width:30px;height:30px;border-radius:50%;border:1px solid var(--border);flex-shrink:0;transition:background .2s,border-color .2s}
+.acc-sign::before,.acc-sign::after{content:"";position:absolute;left:50%;top:50%;width:11px;height:1.5px;background:currentColor;transform:translate(-50%,-50%);transition:transform .25s}
+.acc-sign::after{transform:translate(-50%,-50%) rotate(90deg)}
+.acc-item.is-open .acc-sign{background:var(--text);border-color:var(--text);color:#fff}
+.acc-item.is-open .acc-sign::after{transform:translate(-50%,-50%) rotate(0)}
+.acc-panel{display:grid;grid-template-rows:0fr;transition:grid-template-rows .3s var(--ease)}
+.acc-item.is-open .acc-panel{grid-template-rows:1fr}
+.acc-panel > div{overflow:hidden}
+.acc-panel p{color:var(--muted);padding:0 56px 24px 0;font-size:15px;line-height:1.65}
+
+.footer{margin-top:112px;background:#fff;border-top:1px solid var(--border);padding:72px 0 32px}
+.footer-grid{display:grid;grid-template-columns:1.6fr 1fr 1fr 1fr;gap:48px}
+.footer-brand p{color:var(--muted);margin-top:16px;max-width:320px;font-size:14.5px}
+.socials{display:flex;gap:8px;margin-top:22px}
+.socials a{width:40px;height:40px;border-radius:50%;border:1px solid var(--border);display:flex;align-items:center;justify-content:center;transition:border-color .2s,background .2s}
+.socials a:hover{border-color:var(--text);background:var(--bg)}
+.footer h4{font-size:14px;font-weight:600;margin-bottom:16px}
+.footer-col li + li{margin-top:10px}
+.footer-col a{color:var(--muted);font-size:14.5px;transition:color .2s}
+.footer-col a:hover{color:var(--text)}
+.footer-bottom{margin-top:56px;padding-top:24px;border-top:1px solid var(--border);display:flex;justify-content:space-between;gap:20px;flex-wrap:wrap;font-size:13px;color:var(--muted)}
+
+.drawer-backdrop{position:fixed;inset:0;background:rgba(20,20,20,.4);z-index:90;opacity:0;visibility:hidden;transition:opacity .25s,visibility .25s}
+.drawer{position:fixed;top:0;right:0;bottom:0;width:min(520px,100%);background:#fff;z-index:91;transform:translateX(100%);transition:transform .35s var(--ease);display:flex;flex-direction:column;box-shadow:var(--shadow-lg)}
+.drawer-open .drawer-backdrop{opacity:1;visibility:visible}
+.drawer-open .drawer{transform:none}
+.drawer-open{overflow:hidden}
+.drawer-head{display:flex;align-items:center;justify-content:space-between;padding:14px 18px;border-bottom:1px solid var(--border)}
+.drawer-head span{font-size:14px;font-weight:600}
+.drawer-scroll{overflow-y:auto;flex:1}
+.drawer-gallery{display:grid;grid-template-columns:2fr 1fr;grid-template-rows:1fr 1fr;gap:6px;height:300px;padding:18px 18px 0}
+.drawer-gallery .media-slide{border-radius:12px;overflow:hidden;background:var(--sand)}
+.drawer-gallery .media-slide:first-child{grid-row:span 2}
+.drawer-gallery img{opacity:1}
+.drawer-body{padding:24px 24px 32px}
+.drawer-body h2{font-size:24px;font-weight:600;letter-spacing:-.015em;line-height:1.25}
+.drawer-loc{color:var(--muted);margin-top:4px}
+.drawer-stats{display:flex;flex-wrap:wrap;gap:8px 18px;padding:18px 0;margin-top:18px;border-top:1px solid var(--border);border-bottom:1px solid var(--border);font-size:14.5px}
+.drawer-stats span{display:inline-flex;align-items:center;gap:8px}
+.drawer-desc{margin-top:20px;line-height:1.7;color:#444}
+.drawer h3{font-size:16px;font-weight:600;margin:26px 0 12px}
+.amenities{display:flex;flex-wrap:wrap;gap:8px}
+.amenities li{padding:7px 12px;border-radius:999px;border:1px solid var(--border);font-size:13.5px}
+.drawer-foot{border-top:1px solid var(--border);padding:16px 24px;display:flex;align-items:center;justify-content:space-between;gap:16px;background:#fff}
+.drawer-foot .price{font-size:18px}
+.drawer-foot .price strong{font-weight:700}
+.drawer-foot .price span{color:var(--muted);font-size:15px}
+.drawer-foot small{display:block;color:var(--muted);font-size:12.5px;margin-top:2px}
+.drawer-fav{height:44px}
+.drawer-fav.is-fav{background:var(--accent-soft);border-color:#F4D3C8;color:#9b3d26}
+.drawer-fav.is-fav svg{fill:var(--accent);stroke:var(--accent)}
+.note{display:flex;gap:10px;align-items:flex-start;margin-top:24px;padding:14px 16px;border-radius:12px;background:var(--bg);border:1px solid var(--border);font-size:13.5px;color:var(--muted)}
+
+.toast{position:fixed;left:50%;bottom:28px;z-index:120;transform:translate(-50%,20px);background:var(--text);color:#fff;padding:12px 18px;border-radius:12px;font-size:14px;box-shadow:var(--shadow-lg);opacity:0;visibility:hidden;transition:opacity .2s,transform .2s,visibility .2s;max-width:calc(100% - 32px);display:flex;align-items:center;gap:10px}
+.toast.is-show{opacity:1;visibility:visible;transform:translate(-50%,0)}
+
+@@media (max-width:1240px){
+  .stay-grid{grid-template-columns:repeat(3,minmax(0,1fr))}
+  .nav-links a{padding:10px 10px}
+  .nav-host{display:none}
+}
+@@media (max-width:1024px){
+  :root{--gutter:28px}
+  .nav-links,.nav-actions .lang-btn,.nav-actions .account-btn{display:none}
+  .hamburger{display:inline-flex}
+  .mobile-menu{display:block;position:fixed;top:var(--nav-h);left:0;right:0;z-index:49;background:var(--bg);border-bottom:1px solid var(--border);padding:8px var(--gutter) 24px;box-shadow:var(--shadow-md);transform:translateY(-8px);opacity:0;visibility:hidden;transition:opacity .2s,transform .2s,visibility .2s}
+  .menu-open .mobile-menu{opacity:1;visibility:visible;transform:none}
+  .mobile-menu a,.mobile-menu button{display:flex;align-items:center;justify-content:space-between;width:100%;padding:16px 0;font-size:17px;font-weight:500;border-bottom:1px solid var(--border);text-align:left}
+  .mobile-menu .mm-secondary{display:flex;gap:10px;margin-top:18px}
+  .mobile-menu .mm-secondary button{flex:1;justify-content:center;gap:8px;border:1px solid var(--border);border-radius:12px;padding:12px;font-size:14.5px;background:#fff}
+
+  .stay-grid{grid-template-columns:repeat(2,minmax(0,1fr));gap:36px 20px}
+  .dest-grid{display:flex;overflow-x:auto;scroll-snap-type:x mandatory;margin:0 calc(var(--gutter)*-1);padding:4px var(--gutter);scrollbar-width:none;gap:14px}
+  .dest-grid::-webkit-scrollbar{display:none}
+  .dest-card{flex:0 0 200px;scroll-snap-align:start}
+
+  .search-wrap{padding:0 20px}
+  .search{grid-template-columns:1fr 1fr;border-radius:var(--r-lg);gap:4px}
+  .field{border-radius:12px;border:1px solid var(--border);padding:12px 16px}
+  .field + .field::before{display:none}
+  .field-where{grid-column:1/-1}
+  .field-guests{grid-column:1/2}
+  .search-btn{height:auto;min-height:56px;margin:0;justify-content:center;border-radius:12px}
+  .suggest{width:100%}
+  .guests{left:0;right:auto;width:340px}
+  .search-error{padding:0 24px}
+
+  .coll-grid{grid-template-columns:1fr 1fr;grid-template-rows:auto}
+  .coll-card{aspect-ratio:4/3.3;height:auto}
+  .coll-card:first-child{grid-row:auto}
+  .coll-card:nth-child(4){grid-column:auto}
+  .why,.faq{grid-template-columns:1fr;gap:36px}
+  .editorial{grid-template-columns:1fr}
+  .editorial-media{min-height:360px}
+  .editorial-body{padding:48px 36px}
+  .review-grid{grid-template-columns:1fr 1fr}
+  .review:last-child{grid-column:span 2}
+  .footer-grid{grid-template-columns:1fr 1fr 1fr;gap:40px}
+  .footer-brand{grid-column:1/-1}
+  .hero-content{left:36px;right:36px;bottom:96px}
+}
+@@media (max-width:640px){
+  :root{--gutter:18px;--nav-h:64px}
+  body{font-size:14.5px}
+  .section{padding-top:64px}
+  .section-head{flex-direction:column;align-items:flex-start;gap:12px;margin-bottom:24px}
+  .section-title{font-size:34px}
+  .logo{font-size:19px}
+  .logo-mark{width:28px;height:28px}
+  .hero{padding-top:4px}
+  .hero-media{height:auto;min-height:0;aspect-ratio:4/5;border-radius:var(--r-lg)}
+  .hero-content{left:22px;right:22px;bottom:28px}
+  .hero-kicker{margin-bottom:14px;font-size:12px}
+  .hero p.lead{font-size:15.5px;margin-top:12px}
+  .hero-credit{display:none}
+  .search-wrap{margin-top:-8px;padding:0}
+  .search{grid-template-columns:1fr 1fr;padding:10px;box-shadow:var(--shadow-md);border-radius:var(--r-lg);margin-top:16px}
+  .field-guests{grid-column:1/-1}
+  .search-btn{grid-column:1/-1;min-height:52px}
+  .guests,.suggest{width:auto;left:0;right:0}
+  .search-error{padding:0 4px}
+  .stay-grid{grid-template-columns:1fr;gap:32px}
+  .cat-bar{margin-left:calc(var(--gutter)*-1);margin-right:calc(var(--gutter)*-1);padding:0 var(--gutter)}
+  .cats{gap:24px}
+  .sort{display:none}
+  .coll-grid{display:flex;overflow-x:auto;scroll-snap-type:x mandatory;margin:0 calc(var(--gutter)*-1);padding:0 var(--gutter);gap:14px;scrollbar-width:none}
+  .coll-grid::-webkit-scrollbar{display:none}
+  .coll-card{flex:0 0 82%;aspect-ratio:4/5;scroll-snap-align:start}
+  .coll-info{left:20px;right:20px;bottom:20px}
+  .coll-info h3{font-size:30px}
+  .popular-band{margin-top:64px;padding:56px 0}
+  .popular-grid{display:flex!important;overflow-x:auto;scroll-snap-type:x mandatory;margin:0 calc(var(--gutter)*-1);padding:0 var(--gutter);scrollbar-width:none}
+  .popular-grid::-webkit-scrollbar{display:none}
+  .popular-grid .stay-card{flex:0 0 80%;scroll-snap-align:start}
+  .why-grid{grid-template-columns:1fr}
+  .why-item,.why-item:nth-child(even){padding:22px 0;border-left:0}
+  .editorial{border-radius:var(--r-lg);min-height:0}
+  .editorial-media{min-height:260px}
+  .editorial-body{padding:36px 24px}
+  .editorial-body h2{font-size:38px}
+  .review-grid{grid-template-columns:1fr}
+  .review:last-child{grid-column:auto}
+  .review{padding:24px}
+  .acc-btn{font-size:16px;padding:20px 0}
+  .acc-panel p{padding-right:0}
+  .footer{margin-top:80px;padding-top:56px}
+  .footer-grid{grid-template-columns:1fr 1fr;gap:32px}
+  .footer-bottom{flex-direction:column}
+  .g-nav{display:none}
+  .drawer{top:auto;height:92vh;width:100%;border-radius:20px 20px 0 0;transform:translateY(100%)}
+  .drawer-gallery{height:220px}
+}
+@@media (prefers-reduced-motion:reduce){
+  *,*::before,*::after{transition:none!important;animation:none!important;scroll-behavior:auto!important}
+}
+.lang-menu{position:relative}
+.lang-pop{position:absolute;top:calc(100% + 8px);right:0;display:flex;gap:4px;padding:6px;background:#fff;border:1px solid var(--border);border-radius:999px;box-shadow:var(--shadow-md);z-index:60}
+.lang-pop[hidden]{display:none}
+.lang-link{font-size:13px;font-weight:600;color:var(--muted);padding:6px 12px;border-radius:999px;text-decoration:none}
+.lang-link:hover{color:var(--text)}
+.lang-link.is-active{background:var(--text);color:#fff}
+.mm-lang{display:flex;gap:6px;padding:8px 0}
+</style>
+</head>
+
+<body>
+
+<svg width="0" height="0" style="position:absolute" aria-hidden="true">
+  <defs>
+    <symbol id="i-logo" viewBox="0 0 32 32"><rect width="32" height="32" rx="9" fill="#E76F51"/><path d="M9 23V15.5a7 7 0 0 1 14 0V23" fill="none" stroke="#fff" stroke-width="2.2" stroke-linecap="round"/><circle cx="16" cy="15.6" r="2.4" fill="#fff"/><path d="M7 23h18" stroke="#fff" stroke-width="2.2" stroke-linecap="round"/></symbol>
+    <symbol id="i-search" viewBox="0 0 24 24"><circle cx="11" cy="11" r="7"/><path d="m20 20-3.5-3.5"/></symbol>
+    <symbol id="i-heart" viewBox="0 0 24 24"><path d="M12 20.5s-7.5-4.6-9.3-9.2C1.5 8 3.6 4.5 7.1 4.5c2 0 3.5 1.1 4.9 2.9 1.4-1.8 2.9-2.9 4.9-2.9 3.5 0 5.6 3.5 4.4 6.8-1.8 4.6-9.3 9.2-9.3 9.2Z"/></symbol>
+    <symbol id="i-user" viewBox="0 0 24 24"><circle cx="12" cy="8.5" r="3.8"/><path d="M4.5 20c1.3-3.6 4.2-5.5 7.5-5.5s6.2 1.9 7.5 5.5"/></symbol>
+    <symbol id="i-globe" viewBox="0 0 24 24"><circle cx="12" cy="12" r="9"/><path d="M3 12h18M12 3c2.5 2.6 3.7 5.6 3.7 9s-1.2 6.4-3.7 9c-2.5-2.6-3.7-5.6-3.7-9S9.5 5.6 12 3Z"/></symbol>
+    <symbol id="i-menu" viewBox="0 0 24 24"><path d="M4 7h16M4 12h16M4 17h16"/></symbol>
+    <symbol id="i-close" viewBox="0 0 24 24"><path d="M6 6l12 12M18 6 6 18"/></symbol>
+    <symbol id="i-left" viewBox="0 0 24 24"><path d="m14.5 6-6 6 6 6"/></symbol>
+    <symbol id="i-right" viewBox="0 0 24 24"><path d="m9.5 6 6 6-6 6"/></symbol>
+    <symbol id="i-down" viewBox="0 0 24 24"><path d="m6 9.5 6 6 6-6"/></symbol>
+    <symbol id="i-arrow" viewBox="0 0 24 24"><path d="M5 12h14M13 6l6 6-6 6"/></symbol>
+    <symbol id="i-arrow-up-right" viewBox="0 0 24 24"><path d="M7 17 17 7M8 7h9v9"/></symbol>
+    <symbol id="i-star" viewBox="0 0 24 24"><path d="M12 2.8l2.8 5.9 6.4.8-4.7 4.4 1.2 6.4L12 17.2l-5.7 3.1 1.2-6.4-4.7-4.4 6.4-.8L12 2.8Z"/></symbol>
+    <symbol id="i-users" viewBox="0 0 24 24"><circle cx="9" cy="8.5" r="3.3"/><path d="M3 19c.9-3 3.2-4.7 6-4.7s5.1 1.7 6 4.7"/><path d="M15.5 5.6a3.3 3.3 0 0 1 0 6M17.5 14.6c1.7.6 3 2 3.5 4.4"/></symbol>
+    <symbol id="i-bed" viewBox="0 0 24 24"><path d="M3 18V6M3 14h18v4M21 14v-2.5A2.5 2.5 0 0 0 18.5 9H11v5"/><circle cx="7" cy="11" r="1.8"/></symbol>
+    <symbol id="i-bath" viewBox="0 0 24 24"><path d="M4 12h16v2a5 5 0 0 1-5 5H9a5 5 0 0 1-5-5v-2ZM6 12V6a2 2 0 0 1 3.7-1M7 19l-1 2M17 19l1 2"/></symbol>
+    <symbol id="i-plus" viewBox="0 0 24 24"><path d="M12 5v14M5 12h14"/></symbol>
+    <symbol id="i-minus" viewBox="0 0 24 24"><path d="M5 12h14"/></symbol>
+    <symbol id="i-pin" viewBox="0 0 24 24"><path d="M12 21s-6.5-5.6-6.5-11a6.5 6.5 0 0 1 13 0c0 5.4-6.5 11-6.5 11Z"/><circle cx="12" cy="10" r="2.3"/></symbol>
+    <symbol id="i-sliders" viewBox="0 0 24 24"><path d="M4 7h10M18 7h2M4 17h4M12 17h8"/><circle cx="16" cy="7" r="2"/><circle cx="10" cy="17" r="2"/></symbol>
+    <symbol id="i-info" viewBox="0 0 24 24"><circle cx="12" cy="12" r="9"/><path d="M12 11v5M12 8h.01"/></symbol>
+    <symbol id="i-alert" viewBox="0 0 24 24"><path d="M12 3.5 21.5 20h-19L12 3.5Z"/><path d="M12 10v4M12 17h.01"/></symbol>
+    <symbol id="i-image" viewBox="0 0 24 24"><rect x="3" y="4.5" width="18" height="15" rx="2.5"/><circle cx="9" cy="10" r="1.8"/><path d="m21 16-5-5-8.5 8.5"/></symbol>
+    @foreach (var icon in CategoryIcons.All)
+    {
+        <symbol id="cat-@icon.Key" viewBox="0 0 24 24">@Html.Raw(icon.Value.Svg)</symbol>
+    }
+    <symbol id="c-all" viewBox="0 0 24 24"><rect x="4" y="4" width="6.5" height="6.5" rx="1.5"/><rect x="13.5" y="4" width="6.5" height="6.5" rx="1.5"/><rect x="4" y="13.5" width="6.5" height="6.5" rx="1.5"/><rect x="13.5" y="13.5" width="6.5" height="6.5" rx="1.5"/></symbol>
+    <symbol id="c-sea" viewBox="0 0 24 24"><circle cx="16.5" cy="7" r="2.5"/><path d="M2.5 14c1.6 0 1.6-1.2 3.2-1.2S7.3 14 8.9 14s1.6-1.2 3.2-1.2 1.6 1.2 3.2 1.2 1.6-1.2 3.2-1.2 1.6 1.2 3 1.2M2.5 18.5c1.6 0 1.6-1.2 3.2-1.2s1.6 1.2 3.2 1.2 1.6-1.2 3.2-1.2 1.6 1.2 3.2 1.2 1.6-1.2 3.2-1.2 1.6 1.2 3 1.2"/></symbol>
+    <symbol id="c-pool" viewBox="0 0 24 24"><path d="M8 15V5.5a2 2 0 0 1 4 0M16 15V5.5a2 2 0 0 0-4 0M8 8.5h8M8 12h8"/><path d="M2.5 18c1.6 0 1.6-1.2 3.2-1.2s1.6 1.2 3.2 1.2 1.6-1.2 3.2-1.2 1.6 1.2 3.2 1.2 1.6-1.2 3.2-1.2 1.6 1.2 3 1.2"/></symbol>
+    <symbol id="c-tiny" viewBox="0 0 24 24"><path d="M5 20V10.5L12 5l7 5.5V20"/><path d="M3 12l9-7 9 7M10 20v-5h4v5"/></symbol>
+    <symbol id="c-bungalow" viewBox="0 0 24 24"><path d="M2.5 12 12 4l9.5 8"/><path d="M5 10.3V19h14v-8.7M9.5 19v-4.5h5V19M3 19h18"/></symbol>
+    <symbol id="c-mountain" viewBox="0 0 24 24"><path d="m2.5 19 6.5-11 4 6.5 2.5-3.5 6 8Z"/><path d="m7 10.6 2 1.4 1.6-1.4"/></symbol>
+    <symbol id="c-city" viewBox="0 0 24 24"><path d="M4 20V8l6-3v15M10 20V9.5l6 2.5V20M16 20v-6l4 1.5V20M3 20h18M6.5 10.5v.01M6.5 13.5v.01M6.5 16.5v.01M13 14v.01M13 17v.01"/></symbol>
+    <symbol id="c-lux" viewBox="0 0 24 24"><path d="M6 4h12l3.5 5L12 20.5 2.5 9 6 4Z"/><path d="M2.5 9h19M9.5 4 8 9l4 11.5L16 9l-1.5-5"/></symbol>
+    <symbol id="w-select" viewBox="0 0 24 24"><path d="M12 3.5 14.4 6l3.4-.2.4 3.4L20.8 12l-2.6 2.8-.4 3.4-3.4-.2L12 20.5 9.6 18l-3.4.2-.4-3.4L3.2 12l2.6-2.8.4-3.4 3.4.2L12 3.5Z"/><path d="m8.8 12 2.2 2.2 4.2-4.4"/></symbol>
+    <symbol id="w-price" viewBox="0 0 24 24"><path d="M6 3.5h12v17l-2.4-1.5-2.4 1.5-2.4-1.5-2.4 1.5L6 19V3.5Z"/><path d="M9.5 8h5M9.5 11.5h5M9.5 15h3"/></symbol>
+    <symbol id="w-shield" viewBox="0 0 24 24"><path d="M12 3.5 19 6v5.6c0 4.4-3 7.7-7 8.9-4-1.2-7-4.5-7-8.9V6l7-2.5Z"/><path d="m9 12 2.2 2.2L15.2 10"/></symbol>
+    <symbol id="w-compass" viewBox="0 0 24 24"><circle cx="12" cy="12" r="9"/><path d="m15.5 8.5-2 5-5 2 2-5 5-2Z"/></symbol>
+    <symbol id="s-insta" viewBox="0 0 24 24"><rect x="4" y="4" width="16" height="16" rx="5"/><circle cx="12" cy="12" r="3.7"/><path d="M16.8 7.2h.01"/></symbol>
+    <symbol id="s-x" viewBox="0 0 24 24"><path d="M5 5l14 14M19 5 5 19"/></symbol>
+    <symbol id="s-fb" viewBox="0 0 24 24"><path d="M14 8.5h2.5V5H14a3.5 3.5 0 0 0-3.5 3.5V11H8v3.5h2.5V21H14v-6.5h2.5L17 11h-3V8.5Z"/></symbol>
+    <symbol id="s-yt" viewBox="0 0 24 24"><rect x="3" y="6" width="18" height="12" rx="3.5"/><path d="m10.5 9.5 4 2.5-4 2.5v-5Z"/></symbol>
+  </defs>
+</svg>
+
+<header class="nav" id="nav">
+  <div class="container nav-inner">
+    <a href="#top" class="logo" aria-label="@L["Stayora ana sayfa"]">
+      <svg class="logo-mark"><use href="#i-logo"/></svg>
+      stayora
+    </a>
+
+    <nav class="nav-links" aria-label="@L["Ana menü"]">
+      <a href="/konaklamalar">@L["Konaklamalar"]</a>
+      <a href="#destinasyonlar" data-nav="destinasyonlar">@L["Popüler Bölgeler"]</a>
+      <a href="#koleksiyonlar" data-nav="koleksiyonlar">@L["Keşfet"]</a>
+      <a href="#neden-stayora" data-nav="neden-stayora">@L["Hakkımızda"]</a>
+    </nav>
+
+    <div class="nav-actions">
+      <a href="/ev-sahibi-ol" class="nav-host" data-soon="@L["Ev sahibi başvuru sayfası henüz hazır değil."]">@L["Evinizi Listeleyin"]</a>
+      <div class="lang-menu">
+        <button class="lang-btn" type="button" aria-haspopup="true" aria-expanded="false" aria-label="@L["Dil seçimi"]">
+          <svg class="icon icon-sm"><use href="#i-globe"/></svg> @System.Globalization.CultureInfo.CurrentUICulture.TwoLetterISOLanguageName.ToUpperInvariant()
+        </button>
+        <div class="lang-pop" hidden><partial name="_LanguageLinks" /></div>
+      </div>
+      <button class="icon-btn" type="button" id="favToggle" aria-pressed="false" aria-label="@L["Yalnızca favorileri göster"]">
+        <svg class="icon"><use href="#i-heart"/></svg>
+        <span class="fav-count" id="favCount" hidden>0</span>
+      </button>
+      <button class="account-btn" type="button" data-soon="@L["Hesap işlemleri bu sürümde henüz aktif değil."]" aria-label="@L["Hesabım"]">
+        <svg class="icon icon-sm"><use href="#i-menu"/></svg>
+        <span class="account-avatar"><svg class="icon icon-sm"><use href="#i-user"/></svg></span>
+      </button>
+      <button class="icon-btn hamburger" type="button" id="menuBtn" aria-expanded="false" aria-controls="mobileMenu" aria-label="@L["Menüyü aç"]">
+        <svg class="icon"><use href="#i-menu"/></svg>
+      </button>
+    </div>
+  </div>
+
+  <div class="mobile-menu" id="mobileMenu">
+    <a href="/konaklamalar">@L["Konaklamalar"] <svg class="icon icon-sm"><use href="#i-right"/></svg></a>
+    <a href="#destinasyonlar">@L["Popüler Bölgeler"] <svg class="icon icon-sm"><use href="#i-right"/></svg></a>
+    <a href="#koleksiyonlar">@L["Keşfet"] <svg class="icon icon-sm"><use href="#i-right"/></svg></a>
+    <a href="#neden-stayora">@L["Hakkımızda"] <svg class="icon icon-sm"><use href="#i-right"/></svg></a>
+    <a href="/ev-sahibi-ol" data-soon="@L["Ev sahibi başvuru sayfası henüz hazır değil."]">@L["Evinizi Listeleyin"] <svg class="icon icon-sm"><use href="#i-right"/></svg></a>
+    <div class="mm-secondary">
+      <div class="mm-lang"><partial name="_LanguageLinks" /></div>
+      <button type="button" data-soon="@L["Hesap işlemleri bu sürümde henüz aktif değil."]"><svg class="icon icon-sm"><use href="#i-user"/></svg> @L["Hesabım"]</button>
+    </div>
+  </div>
+</header>
+
+<main id="top">
+
+<section class="hero">
+  <div class="container">
+    <div class="hero-media">
+      <img
+        src="https://images.unsplash.com/photo-1610016302534-6f67f1c968d8?auto=format&fit=crop&w=2000&q=80"
+        alt="@L["Gün doğumunda Milano Duomo meydanı"]"
+        fetchpriority="high" onload="imgLoaded(this)" onerror="imgFailed(this)">
+      <div class="img-fallback"><svg class="icon"><use href="#i-image"/></svg></div>
+      <div class="hero-content">
+        <span class="hero-kicker"><span class="dot"></span> @L["Milano'nun en sevilen semtlerinde seçkin konaklamalar"]</span>
+        <h1>@L["Bir sonraki hikâyeniz"] <em>@L["burada"]</em> @L["başlıyor."]</h1>
+        <p class="lead">@L["Duomo'nun gölgesinden Navigli kanallarına, Milano'yu size özel konaklamalarla keşfedin."]</p>
+      </div>
+    </div>
+  </div>
+
+  <div class="search-wrap">
+    <form class="search" id="searchForm" role="search" autocomplete="off" novalidate>
+      <div class="field field-where" data-field>
+        <label for="qWhere">@L["Nereye?"]</label>
+        <input id="qWhere" type="text" placeholder="@L["Semt veya konaklama adı"]" aria-autocomplete="list" aria-controls="suggestBox">
+        <div class="popover suggest" id="suggestBox" role="listbox"></div>
+      </div>
+      <div class="field" data-field>
+        <label for="qIn">@L["Giriş tarihi"]</label>
+        <input id="qIn" type="date" class="is-empty">
+      </div>
+      <div class="field" data-field>
+        <label for="qOut">@L["Çıkış tarihi"]</label>
+        <input id="qOut" type="date" class="is-empty">
+      </div>
+      <div class="field field-guests" data-field>
+        <span class="field-label" id="guestLabel">@L["Misafirler"]</span>
+        <button type="button" class="guest-trigger" id="guestTrigger" aria-haspopup="dialog" aria-expanded="false" aria-labelledby="guestLabel guestTrigger">@L["Misafir ekleyin"]</button>
+        <div class="popover guests" id="guestBox" role="dialog" aria-label="@L["Misafir sayısı"]">
+          <div class="guest-row">
+            <div><strong>@L["Yetişkinler"]</strong><span>@L["13 yaş ve üzeri"]</span></div>
+            <div class="stepper">
+              <button type="button" data-step="adults" data-dir="-1" aria-label="@L["Yetişkin sayısını azalt"]"><svg class="icon icon-sm"><use href="#i-minus"/></svg></button>
+              <output id="adultsOut">0</output>
+              <button type="button" data-step="adults" data-dir="1" aria-label="@L["Yetişkin sayısını artır"]"><svg class="icon icon-sm"><use href="#i-plus"/></svg></button>
+            </div>
+          </div>
+          <div class="guest-row">
+            <div><strong>@L["Çocuklar"]</strong><span>@L["2–12 yaş"]</span></div>
+            <div class="stepper">
+              <button type="button" data-step="children" data-dir="-1" aria-label="@L["Çocuk sayısını azalt"]"><svg class="icon icon-sm"><use href="#i-minus"/></svg></button>
+              <output id="childrenOut">0</output>
+              <button type="button" data-step="children" data-dir="1" aria-label="@L["Çocuk sayısını artır"]"><svg class="icon icon-sm"><use href="#i-plus"/></svg></button>
+            </div>
+          </div>
+        </div>
+      </div>
+      <button class="search-btn" type="submit">
+        <svg class="icon"><use href="#i-search"/></svg> @L["Konaklama Ara"]
+      </button>
+    </form>
+    <p class="search-error" id="searchError" role="alert"></p>
+  </div>
+</section>
+
+<section class="section" id="destinasyonlar">
+  <div class="container">
+    <div class="section-head">
+      <div>
+        <span class="eyebrow">@L["Popüler bölgeler#2"]</span>
+        <h2 class="section-title">@L["Milano'da nerede kalmak istersiniz?"]</h2>
+        <p class="section-sub">@L["Her semtin kendine özgü bir ritmi var; size uygun olanı seçin."]</p>
+      </div>
+    </div>
+    <div class="dest-grid" id="destGrid"></div>
+  </div>
+</section>
+
+<section class="section" id="konaklamalar">
+  <div class="container">
+    <div class="section-head">
+      <div>
+        <span class="eyebrow">@L["Öne çıkanlar"]</span>
+        <h2 class="section-title">@L["Sizin için seçtiklerimiz"]</h2>
+        <p class="section-sub">@L["Özenle seçilmiş, unutulmaz deneyimler sunan konaklamalar."]</p>
+      </div>
+    </div>
+
+    <div class="cat-bar">
+      <div class="cat-inner">
+        <div class="cats" id="catList" role="tablist" aria-label="@L["Konaklama kategorileri"]"></div>
+        <label class="sort">
+          <svg class="icon icon-sm"><use href="#i-sliders"/></svg>
+          <span class="sr-only">@L["Sırala"]</span>
+          <select id="sortSelect" aria-label="@L["Sıralama"]">
+            <option value="recommended">@L["Önerilen"]</option>
+            <option value="price-asc">@L["Fiyat: Artan"]</option>
+            <option value="price-desc">@L["Fiyat: Azalan"]</option>
+            <option value="rating">@L["En yüksek puan#2"]</option>
+          </select>
+          <svg class="icon icon-xs chev"><use href="#i-down"/></svg>
+        </label>
+      </div>
+    </div>
+
+    <div class="results-meta" id="resultsMeta" aria-live="polite"></div>
+    <div class="stay-grid" id="stayGrid"></div>
+  </div>
+</section>
+
+<section class="section" id="koleksiyonlar">
+  <div class="container">
+    <div class="section-head">
+      <div>
+        <span class="eyebrow">@L["Koleksiyonlar"]</span>
+        <h2 class="section-title">@L["Nasıl bir kaçamak hayal ediyorsunuz?"]</h2>
+        <p class="section-sub">@L["Öne çıkardığımız kategorilerle aradığınız konaklamaya daha hızlı ulaşın."]</p>
+      </div>
+    </div>
+    <div class="coll-grid" id="collGrid"></div>
+  </div>
+</section>
+
+<section class="popular-band" id="populer">
+  <div class="container">
+    <div class="section-head">
+      <div>
+        <span class="eyebrow">@L["En yüksek puanlılar"]</span>
+        <h2 class="section-title">@L["Misafirlerin en çok sevdikleri"]</h2>
+        <p class="section-sub">@L["Misafir değerlendirmelerinde en yüksek puanı alan konaklamalar."]</p>
+      </div>
+      <a href="#konaklamalar" class="link-arrow" id="seeTopRated">@L["Tümünü puana göre gör"] <svg class="icon icon-sm"><use href="#i-arrow"/></svg></a>
+    </div>
+    <div class="stay-grid popular-grid" id="popularGrid"></div>
+  </div>
+</section>
+
+<section class="section" id="neden-stayora">
+  <div class="container why">
+    <div class="why-intro">
+      <span class="eyebrow">@L["Hakkımızda"]</span>
+      <h2 class="section-title">@L["Neden Stayora?"]</h2>
+      <p>@L["Stayora, konaklama aramayı bir liste taramaktan çıkarıp keşfetmeye dönüştürmek için tasarlandı. Az ama doğru seçenek, açık bilgi ve sade bir deneyim."]</p>
+    </div>
+    <div class="why-grid" id="whyGrid"></div>
+  </div>
+</section>
+
+<section class="section" id="deneyim">
+  <div class="container">
+    <div class="editorial">
+      <div class="editorial-media">
+        <img loading="lazy"
+             src="https://images.unsplash.com/photo-1513581166391-887a96ddeafd?auto=format&fit=crop&w=1600&q=80"
+             alt="@L["Akşam ışıklarında Navigli kanalı"]"
+             onload="imgLoaded(this)" onerror="imgFailed(this)">
+        <div class="img-fallback"><svg class="icon"><use href="#i-image"/></svg></div>
+      </div>
+      <div class="editorial-body">
+        <span class="eyebrow">@L["Stayora Seçkisi"]</span>
+        <h2>@L["Sadece bir konaklama değil,"] <em>@L["yeni bir deneyim."]</em></h2>
+        <p>@L["Her yolculuk yeni bir hikâye. Size ilham veren yerleri keşfedin, unutulmaz anılar biriktirin."]</p>
+        <ul class="editorial-list">
+          <li><span>01</span> @L["Sabah kahvesini Navigli kanalına bakarak içebileceğiniz evler"]</li>
+          <li><span>02</span> @L["Tarihi palazzolarda yenilenmiş, tasarım odaklı daireler"]</li>
+          <li><span>03</span> @L["Brera'nın galerilerine, Duomo'ya yürüme mesafesinde rotalar"]</li>
+        </ul>
+        <a href="#koleksiyonlar" class="btn btn-accent">@L["Keşfetmeye Başla"] <svg class="icon icon-sm"><use href="#i-arrow"/></svg></a>
+      </div>
+    </div>
+  </div>
+</section>
+
+<section class="section" id="yorumlar">
+  <div class="container">
+    <div class="section-head">
+      <div>
+        <span class="eyebrow">@L["Misafir yorumları"]</span>
+        <h2 class="section-title">@L["Konaklayanlar anlatıyor"]</h2>
+        <p class="section-sub">@L["Konaklayan misafirlerimizin onaylanmış değerlendirmelerinden seçildi."]</p>
+      </div>
+    </div>
+    <div class="review-grid" id="reviewGrid"></div>
+  </div>
+</section>
+
+<section class="section" id="sss">
+  <div class="container faq">
+    <div class="faq-intro">
+      <span class="eyebrow">@L["Yardım"]</span>
+      <h2 class="section-title">@L["Sıkça sorulan sorular#2"]</h2>
+      <p>@L["Stayora ile Milano'da konaklama ararken en çok merak edilenler."]</p>
+    </div>
+    <div id="faqList"></div>
+  </div>
+</section>
+
+</main>
+
+<footer class="footer">
+  <div class="container">
+    <div class="footer-grid">
+      <div class="footer-brand">
+        <a href="#top" class="logo"><svg class="logo-mark"><use href="#i-logo"/></svg> stayora</a>
+        <p>@L["Şehir dairelerinden dağ evlerine, Milano'nun semtlerindeki özenle seçilmiş konaklamaları keşfetmenin sade yolu."]</p>
+        <div class="socials">
+          <a href="#" data-soon="@L["Sosyal medya hesapları henüz bağlanmadı."]" aria-label="@L["Instagram"]"><svg class="icon icon-sm"><use href="#s-insta"/></svg></a>
+          <a href="#" data-soon="@L["Sosyal medya hesapları henüz bağlanmadı."]" aria-label="X"><svg class="icon icon-sm"><use href="#s-x"/></svg></a>
+          <a href="#" data-soon="@L["Sosyal medya hesapları henüz bağlanmadı."]" aria-label="@L["Facebook"]"><svg class="icon icon-sm"><use href="#s-fb"/></svg></a>
+          <a href="#" data-soon="@L["Sosyal medya hesapları henüz bağlanmadı."]" aria-label="@L["YouTube"]"><svg class="icon icon-sm"><use href="#s-yt"/></svg></a>
+        </div>
+      </div>
+      <div class="footer-col">
+        <h4>@L["Keşfet"]</h4>
+        <ul>
+          <li><a href="#konaklamalar">@L["Konaklamalar"]</a></li>
+          <li><a href="#destinasyonlar">@L["Popüler Bölgeler"]</a></li>
+          <li><a href="#koleksiyonlar">@L["Özel Koleksiyonlar"]</a></li>
+        </ul>
+      </div>
+      <div class="footer-col">
+        <h4>@L["Destek"]</h4>
+        <ul>
+          <li><a href="/yardim" data-soon="@L["Yardım Merkezi henüz hazır değil."]">@L["Yardım Merkezi"]</a></li>
+          <li><a href="#sss">@L["Sıkça Sorulan Sorular"]</a></li>
+          <li><a href="/iletisim" data-soon="@L["İletişim sayfası henüz hazır değil."]">@L["İletişim"]</a></li>
+        </ul>
+      </div>
+      <div class="footer-col">
+        <h4>@L["Kurumsal"]</h4>
+        <ul>
+          <li><a href="#neden-stayora">@L["Hakkımızda"]</a></li>
+          <li><a href="/gizlilik" data-soon="@L["Gizlilik Politikası henüz yayınlanmadı."]">@L["Gizlilik Politikası"]</a></li>
+          <li><a href="/kullanim-kosullari" data-soon="@L["Kullanım Koşulları henüz yayınlanmadı."]">@L["Kullanım Koşulları"]</a></li>
+        </ul>
+      </div>
+    </div>
+    <div class="footer-bottom">
+      <span>© <span id="year">2026</span> @L["Stayora. Tüm hakları saklıdır."]</span>
+      <span><a href="/Auth/Login" style="color:inherit">@L["Yönetici girişi#2"]</a></span>
+    </div>
+  </div>
+</footer>
+
+<div class="drawer-backdrop" id="drawerBackdrop"></div>
+<aside class="drawer" id="drawer" role="dialog" aria-modal="true" aria-labelledby="drawerTitle" aria-hidden="true">
+  <div class="drawer-head">
+    <span>@L["Konaklama özeti"]</span>
+    <button class="icon-btn" type="button" id="drawerClose" aria-label="@L["Kapat"]"><svg class="icon"><use href="#i-close"/></svg></button>
+  </div>
+  <div class="drawer-scroll" id="drawerContent"></div>
+  <div class="drawer-foot" id="drawerFoot"></div>
+</aside>
+
+<div class="toast" id="toast" role="status" aria-live="polite"></div>
+
+<script>
+  window.homePage = {
+    stays: @Json.Serialize(stays),
+    categories: @Json.Serialize(categories),
+    destinations: @Json.Serialize(destinations),
+    collections: @Json.Serialize(collections),
+    reviews: @Json.Serialize(reviews)
+  };
+</script>
+<script>
+  window.PAGE_LOCALE = "@System.Globalization.CultureInfo.CurrentCulture.Name";
+  window.I18N = @Json.Serialize(JsKeys.Distinct().ToDictionary(k => k, k => L[k].Value));
+</script>
+<script>
+const t = k => (window.I18N && window.I18N[k]) || k;
+const LOCALE = window.PAGE_LOCALE || "tr-TR";
+const tn = (n, k) => Number(n) === 1 ? t(k.replace(/#\d+$/, "") + "#1") : t(k);
+
+
+const img = (id, w = 900) =>
+  `https://images.unsplash.com/photo-${id}?auto=format&fit=crop&w=${w}&q=75`;
+
+const PAGE = window.homePage;
+const CATEGORIES = [{ slug: "all", name: t("Tüm Konaklamalar"), icon: "c-all" }, ...PAGE.categories.map(c => ({ slug: c.slug, name: c.name, icon: c.icon }))];
+const STAYS = PAGE.stays;
+const DESTINATIONS = PAGE.destinations;
+const COLLECTIONS = PAGE.collections;
+
+const FEATURES = [
+  { icon: "w-select",  title: t("Özenle Seçilmiş Evler"),          text: t("Listelenen her konaklamanın fotoğraf, konum ve olanak bilgileri yayına alınmadan önce gözden geçirilecek şekilde tasarlandı.") },
+  { icon: "w-price",   title: t("Şeffaf Fiyatlandırma"),           text: t("Gecelik fiyat ve seçtiğiniz tarihlere göre tahmini toplam, arama sonuçlarında doğrudan gösterilir.") },
+  { icon: "w-shield",  title: t("Güvenli Rezervasyon Deneyimi"),   text: t("Rezervasyon adımları, kişisel bilgilerinizi gereğinden fazla istemeyen sade bir akış olarak planlandı.") },
+  { icon: "w-compass", title: t("Kolay ve Hızlı Keşif"),           text: t("Destinasyon, kategori ve koleksiyonlarla aradığınız konaklamaya birkaç dokunuşta ulaşın.") }
+];
+
+const REVIEWS = PAGE.reviews;
+
+const FAQS = [
+  { q: t("Stayora üzerinden nasıl rezervasyon yapabilirim?"),
+    a: t("Konaklamayı seçip tarih ve misafir sayınızı belirledikten sonra rezervasyon talebinizi oluşturabilirsiniz. Talebiniz ekibimiz tarafından onaylandığında rezervasyonunuz kesinleşir.") },
+  { q: t("Fiyatlara neler dahildir?"),
+    a: t("Kartlarda gösterilen tutar gecelik fiyattır. Tarih seçtiğinizde gece sayısına göre toplam tutar hesaplanır. Rezervasyon anındaki gecelik fiyat, sonradan değişse bile rezervasyonunuz için korunur.") },
+  { q: t("Rezervasyonumu iptal edebilir miyim?"),
+    a: t("Evet. İptal edilen rezervasyonun tarihleri yeniden müsait hale gelir; ödeme yapıldıysa tutar iade edilir.") },
+  { q: t("Hangi semtte kalmalıyım?"),
+    a: t("İlk ziyaretiniz için Duomo ve Brera merkezi konumlarıyla öne çıkar. Akşam hayatı için Navigli, modern Milano için Porta Nuova ve Isola, sakin bir konaklama için Città Studi iyi seçeneklerdir.") },
+  { q: t("Favorilerime eklediğim evleri nasıl bulabilirim?"),
+    a: t("Konaklama kartlarındaki kalp ikonuna dokunarak favori ekleyebilirsiniz. Sağ üstteki kalp ikonuna tıkladığınızda yalnızca favorileriniz listelenir. Favoriler bu tarayıcıda saklanır.") }
+];
+
+const FAV_KEY = "stayora:favorites";
+const state = {
+  category: "all",
+  destination: null,
+  collection: null,
+  query: "",
+  adults: 0,
+  children: 0,
+  checkIn: "",
+  checkOut: "",
+  favoritesOnly: false,
+  sort: "recommended",
+  favorites: loadFavorites()
+};
+
+const $  = (s, r = document) => r.querySelector(s);
+const $$ = (s, r = document) => [...r.querySelectorAll(s)];
+const priceFmt = new Intl.NumberFormat(LOCALE, { maximumFractionDigits: 0 });
+const formatPrice = n => priceFmt.format(n) + " €";
+const formatRating = r => r.toLocaleString(LOCALE, { minimumFractionDigits: 2, maximumFractionDigits: 2 });
+
+function normalize(s) {
+  return (s || "").toLocaleLowerCase(LOCALE)
+    .replace(/ç/g, "c").replace(/ğ/g, "g").replace(/ı/g, "i").replace(/i̇/g, "i")
+    .replace(/ö/g, "o").replace(/ş/g, "s").replace(/ü/g, "u").replace(/â/g, "a").replace(/î/g, "i")
+    .trim();
+}
+function escapeHtml(s) {
+  return String(s).replace(/[&<>"']/g, c => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" }[c]));
+}
+const icon = (id, cls = "icon") => `<svg class="${cls}" aria-hidden="true"><use href="#${id}"/></svg>`;
+
+function loadFavorites() {
+  try { return new Set(JSON.parse(localStorage.getItem(FAV_KEY) || "[]")); }
+  catch (e) { return new Set(); }
+}
+function saveFavorites() {
+  try { localStorage.setItem(FAV_KEY, JSON.stringify([...state.favorites])); } catch (e) {  }
+}
+
+function toISO(d) {
+  const tz = d.getTimezoneOffset() * 60000;
+  return new Date(d - tz).toISOString().slice(0, 10);
+}
+function nightsBetween(a, b) {
+  if (!a || !b) return 0;
+  const ms = new Date(b + "T00:00:00") - new Date(a + "T00:00:00");
+  return Math.round(ms / 86400000);
+}
+function shortDate(iso) {
+  return new Date(iso + "T00:00:00").toLocaleDateString(LOCALE, { day: "numeric", month: "short" });
+}
+
+let toastTimer;
+function showToast(msg) {
+  const t = $("#toast");
+  t.innerHTML = icon("i-info", "icon icon-sm") + `<span>${escapeHtml(msg)}</span>`;
+  t.classList.add("is-show");
+  clearTimeout(toastTimer);
+  toastTimer = setTimeout(() => t.classList.remove("is-show"), 2800);
+}
+
+function stayCategories(s) { return [s.category, ...(s.tags || [])]; }
+
+function getFilteredStays() {
+  const q = normalize(state.query);
+  const totalGuests = state.adults + state.children;
+  const dest = DESTINATIONS.find(d => d.slug === state.destination);
+
+  let list = STAYS.filter(s => {
+    if (state.favoritesOnly && !state.favorites.has(s.id)) return false;
+    if (state.category !== "all" && !stayCategories(s).includes(state.category)) return false;
+    if (state.collection && !s.collections.includes(state.collection)) return false;
+    if (dest) {
+      const hay = [s.city, s.district, s.region];
+      if (!dest.match.some(m => hay.some(h => h.includes(m)))) return false;
+    }
+    if (q) {
+      const hay = normalize([s.title, s.city, s.district, s.region].join(" "));
+      if (!q.split(/\s+/).every(w => hay.includes(w))) return false;
+    }
+    if (totalGuests > 0 && s.guestCapacity < totalGuests) return false;
+    return true;
+  });
+
+  const sorters = {
+    "recommended": (a, b) => (b.isFeatured - a.isFeatured) || (b.isGuestFavorite - a.isGuestFavorite) || (b.rating - a.rating),
+    "price-asc":   (a, b) => a.pricePerNight - b.pricePerNight,
+    "price-desc":  (a, b) => b.pricePerNight - a.pricePerNight,
+    "rating":      (a, b) => (b.rating - a.rating) || (b.reviewCount - a.reviewCount)
+  };
+  return list.sort(sorters[state.sort]);
+}
+
+function stayCardHTML(s, { rank = null } = {}) {
+  const isFav = state.favorites.has(s.id);
+  const nights = nightsBetween(state.checkIn, state.checkOut);
+  const badgeClass = s.badge === "Yeni" ? "badge badge-new" : "badge";
+  const slides = s.images.map((src, i) => `
+      <div class="media-slide">
+        <img src="${src}" alt="${escapeHtml(s.title)} — ${escapeHtml(s.district)}${t(", fotoğraf")} ${i + 1}" loading="lazy" decoding="async"
+             onload="imgLoaded(this)" onerror="imgFailed(this)">
+        <div class="img-fallback">${icon("i-image")}<span>${t("Görsel yüklenemedi")}</span></div>
+      </div>`).join("");
+  const dots = s.images.map((_, i) => `<i class="${i === 0 ? "is-active" : ""}"></i>`).join("");
+
+  return `
+  <article class="stay-card" tabindex="0" data-stay="${s.id}" data-index="0"
+           data-href="/konaklama/${s.id}" aria-label="${escapeHtml(s.title)}, ${escapeHtml(s.district)}">
+    <div class="media">
+      <div class="media-track">${slides}</div>
+      ${s.badge ? `<span class="${badgeClass}">${s.badge}</span>` : ""}
+      ${rank ? `<span class="rank">${rank}</span>` : ""}
+      <button type="button" class="fav-btn ${isFav ? "is-fav" : ""}" data-fav="${s.id}"
+              aria-pressed="${isFav}" aria-label="${isFav ? t("Favorilerden çıkar") : t("Favorilere ekle")}">
+        <svg aria-hidden="true"><use href="#i-heart"/></svg>
+      </button>
+      <button type="button" class="g-nav g-prev" data-gal="-1" aria-label="${t("Önceki fotoğraf")}" disabled>${icon("i-left", "icon icon-sm")}</button>
+      <button type="button" class="g-nav g-next" data-gal="1" aria-label="${t("Sonraki fotoğraf")}">${icon("i-right", "icon icon-sm")}</button>
+      <div class="g-dots">${dots}</div>
+    </div>
+    <div class="stay-body">
+      <div class="stay-row">
+        <h3 class="stay-title">${escapeHtml(s.title)}</h3>
+        <span class="stay-rating">${s.reviewCount ? `${icon("i-star")} ${formatRating(s.rating)} <span>(${s.reviewCount})</span>` : `<span>${t("Yeni")}</span>`}</span>
+      </div>
+      <p class="stay-loc">${escapeHtml(s.district)}, ${escapeHtml(s.city)}</p>
+      <p class="stay-specs">${s.guestCapacity} ${tn(s.guestCapacity, "misafir ·")} ${s.bedroomCount} ${tn(s.bedroomCount, "yatak odası#2")}</p>
+      <p class="stay-price"><strong>${formatPrice(s.pricePerNight)}</strong> <span>${t("/ gece")}</span></p>
+      ${nights > 0 ? `<p class="stay-total">${nights} ${t("gece · toplam")} ${formatPrice(s.pricePerNight * nights)}</p>` : ""}
+    </div>
+  </article>`;
+}
+
+function emptyHTML() {
+  if (state.favoritesOnly && state.favorites.size === 0) {
+    return `
+    <div class="empty">
+      <div class="empty-art">${icon("i-heart")}</div>
+      <h3>${t("Henüz favori konaklamanız yok")}</h3>
+      <p>${t("Beğendiğiniz konaklamaların kartındaki kalp ikonuna dokunun; burada sizin için saklayalım.")}</p>
+      <button type="button" class="btn btn-outline" data-action="clear-filters">${t("Tüm konaklamaları göster")}</button>
+    </div>`;
+  }
+  return `
+  <div class="empty">
+    <div class="empty-art">${icon("i-search")}</div>
+    <h3>${t("Aramanıza uygun konaklama bulunamadı")}</h3>
+    <p>${t("Farklı bir destinasyon, kategori veya misafir sayısı deneyebilir ya da filtreleri temizleyerek tüm konaklamaları görebilirsiniz.")}</p>
+    <button type="button" class="btn btn-outline" data-action="clear-filters">${t("Filtreleri temizle#2")}</button>
+  </div>`;
+}
+
+function renderCategories() {
+  $("#catList").innerHTML = CATEGORIES.map(c => `
+    <button type="button" class="cat ${state.category === c.slug ? "is-active" : ""}" role="tab"
+            aria-selected="${state.category === c.slug}" data-cat="${c.slug}">
+      ${icon(c.icon)}<span>${c.name}</span>
+    </button>`).join("");
+}
+
+function renderDestinations() {
+  $("#destGrid").innerHTML = DESTINATIONS.map(d => `
+    <a href="#konaklamalar" class="dest-card ${state.destination === d.slug ? "is-selected" : ""}" data-dest="${d.slug}"
+            aria-label="${d.name} ${t("konaklamalarını göster")}">
+      <img src="${d.image}" alt="${escapeHtml(d.alt)}" loading="lazy" onload="imgLoaded(this)" onerror="imgFailed(this)">
+      <div class="img-fallback">${icon("i-pin")}<span>${d.name}</span></div>
+      <span class="dest-go">${icon("i-arrow-up-right", "icon icon-sm")}</span>
+      <span class="dest-info"><strong>${d.name}</strong><span>${priceFmt.format(d.stayCount)} ${tn(priceFmt.format(d.stayCount), "konaklama")}</span></span>
+    </a>`).join("");
+}
+
+function renderCollections() {
+  $("#collGrid").innerHTML = COLLECTIONS.map(c => {
+    const count = STAYS.filter(s => s.collections.includes(c.slug)).length;
+    return `
+    <a href="#konaklamalar" class="coll-card" data-coll="${c.slug}" aria-label="${c.name} ${t("koleksiyonunu göster")}">
+      <img src="${c.image}" alt="${escapeHtml(c.alt)}" loading="lazy" onload="imgLoaded(this)" onerror="imgFailed(this)">
+      <div class="img-fallback">${icon("i-image")}</div>
+      <div class="coll-info">
+        <span class="count">${count} ${t("seçili konaklama")}</span>
+        <h3>${c.name}</h3>
+        <p>${c.description}</p>
+        <span class="more">${t("Koleksiyonu keşfet")} ${icon("i-arrow", "icon icon-sm")}</span>
+      </div>
+    </a>`;
+  }).join("");
+}
+
+function renderStays() {
+  const list = getFilteredStays();
+  $("#stayGrid").innerHTML = list.length ? list.map(s => stayCardHTML(s)).join("") : emptyHTML();
+  renderResultsMeta(list.length);
+}
+
+function renderPopular() {
+  const top = [...STAYS].sort((a, b) => (b.rating - a.rating) || (b.reviewCount - a.reviewCount)).slice(0, 4);
+  $("#popularGrid").innerHTML = top.map((s, i) => stayCardHTML(s, { rank: i + 1 })).join("");
+}
+
+function renderResultsMeta(count) {
+  const chips = [];
+  const cat = CATEGORIES.find(c => c.slug === state.category);
+  const dest = DESTINATIONS.find(d => d.slug === state.destination);
+  const coll = COLLECTIONS.find(c => c.slug === state.collection);
+  const guests = state.adults + state.children;
+  const nights = nightsBetween(state.checkIn, state.checkOut);
+
+  if (state.favoritesOnly) chips.push(["favorites", "Favorilerim", true]);
+  if (dest) chips.push(["destination", dest.name]);
+  if (coll) chips.push(["collection", coll.name]);
+  if (state.category !== "all") chips.push(["category", cat.name]);
+  if (state.query) chips.push(["query", `“${state.query}”`]);
+  if (guests) chips.push(["guests", `${guests} ${tn(guests, "misafir")}`]);
+  if (nights > 0) chips.push(["dates", `${shortDate(state.checkIn)} – ${shortDate(state.checkOut)} · ${nights} ${tn(nights, "gece")}`]);
+
+  const label = state.favoritesOnly ? t("favori konaklama") : t("konaklama");
+  $("#resultsMeta").innerHTML = `
+    <p class="results-count">${count} ${label} <span>${chips.length ? "· filtrelendi" : t("· Milano")}</span></p>
+    ${chips.map(([key, text, accent]) => `
+      <span class="chip ${accent ? "chip-accent" : ""}">${escapeHtml(text)}
+        <button type="button" data-remove="${key}" aria-label="${escapeHtml(text)} ${t("filtresini kaldır")}">${icon("i-close", "icon icon-xs")}</button>
+      </span>`).join("")}
+    ${chips.length > 1 ? `<button type="button" class="clear-link" data-action="clear-filters">${t("Tümünü temizle")}</button>` : ""}`;
+}
+
+function renderFeatures() {
+  $("#whyGrid").innerHTML = FEATURES.map(f => `
+    <div class="why-item">
+      <div class="why-icon">${icon(f.icon)}</div>
+      <h3>${f.title}</h3>
+      <p>${f.text}</p>
+    </div>`).join("");
+}
+
+function renderReviews() {
+  const stars = n => Array.from({ length: 5 }, (_, i) =>
+    `<svg class="icon ${i < n ? "" : "off"}" aria-hidden="true"><use href="#i-star"/></svg>`).join("");
+  $("#reviewGrid").innerHTML = REVIEWS.map(r => {
+    const initials = r.name.split(" ").map(p => p[0]).join("").slice(0, 2);
+    return `
+    <figure class="review" style="margin:0">
+      <div class="stars" role="img" aria-label="${t("5 üzerinden")} ${r.rating} ${t("puan")}">${stars(r.rating)}</div>
+      <blockquote>${escapeHtml(r.text)}</blockquote>
+      <figcaption class="reviewer">
+        <span class="avatar" style="background:${r.color}" aria-hidden="true">${initials}</span>
+        <div><strong>${escapeHtml(r.name)}</strong><span>${escapeHtml(r.house)} · ${r.date}</span></div>
+      </figcaption>
+    </figure>`;
+  }).join("");
+}
+
+function renderFaq() {
+  $("#faqList").innerHTML = FAQS.map((f, i) => `
+    <div class="acc-item">
+      <h3 style="margin:0">
+        <button type="button" class="acc-btn" id="faq-btn-${i}" aria-expanded="false" aria-controls="faq-panel-${i}">
+          ${f.q}<span class="acc-sign" aria-hidden="true"></span>
+        </button>
+      </h3>
+      <div class="acc-panel" id="faq-panel-${i}" role="region" aria-labelledby="faq-btn-${i}">
+        <div><p>${f.a}</p></div>
+      </div>
+    </div>`).join("");
+}
+
+function updateFavUI() {
+  const n = state.favorites.size;
+  const badge = $("#favCount");
+  badge.textContent = n;
+  badge.hidden = n === 0;
+  const t = $("#favToggle");
+  t.classList.toggle("is-on", state.favoritesOnly);
+  t.setAttribute("aria-pressed", state.favoritesOnly);
+}
+
+function refreshListings() {
+  renderStays();
+  renderDestinations();
+  renderCategories();
+}
+
+function scrollToListings() {
+  $("#konaklamalar").scrollIntoView({ behavior: "smooth", block: "start" });
+}
+
+function clearFilters() {
+  Object.assign(state, { category: "all", destination: null, collection: null, query: "", favoritesOnly: false, adults: 0, children: 0, checkIn: "", checkOut: "" });
+  $("#qWhere").value = "";
+  $("#qIn").value = ""; $("#qOut").value = "";
+  $("#qIn").classList.add("is-empty"); $("#qOut").classList.add("is-empty");
+  $("#searchError").textContent = "";
+  $$(".field").forEach(f => f.classList.remove("has-error"));
+  updateGuestUI(); updateFavUI(); syncDateLimits();
+  refreshListings(); renderPopular();
+}
+
+function removeFilter(key) {
+  switch (key) {
+    case "favorites":   state.favoritesOnly = false; updateFavUI(); break;
+    case "destination": state.destination = null; break;
+    case "collection":  state.collection = null; break;
+    case "category":    state.category = "all"; break;
+    case "query":       state.query = ""; $("#qWhere").value = ""; break;
+    case "guests":      state.adults = 0; state.children = 0; updateGuestUI(); break;
+    case "dates":
+      state.checkIn = state.checkOut = "";
+      $("#qIn").value = $("#qOut").value = "";
+      $("#qIn").classList.add("is-empty"); $("#qOut").classList.add("is-empty");
+      syncDateLimits(); renderPopular(); break;
+  }
+  refreshListings();
+}
+
+function toggleFavorite(id) {
+  const fav = state.favorites;
+  fav.has(id) ? fav.delete(id) : fav.add(id);
+  saveFavorites();
+  const on = fav.has(id);
+  $$(`[data-fav="${id}"]`).forEach(b => {
+    b.classList.toggle("is-fav", on);
+    b.setAttribute("aria-pressed", on);
+    b.setAttribute("aria-label", on ? t("Favorilerden çıkar") : t("Favorilere ekle"));
+  });
+  updateFavUI();
+  if (state.favoritesOnly) renderStays();
+  if (drawerStayId === id) renderDrawerFoot(STAYS.find(s => s.id === id));
+}
+
+function goToSlide(card, index) {
+  const total = card.querySelectorAll(".media-slide").length;
+  const i = Math.max(0, Math.min(total - 1, index));
+  card.dataset.index = i;
+  card.querySelector(".media-track").style.transform = `translateX(-${i * 100}%)`;
+  card.querySelectorAll(".g-dots i").forEach((d, k) => d.classList.toggle("is-active", k === i));
+  card.querySelector(".g-prev").disabled = i === 0;
+  card.querySelector(".g-next").disabled = i === total - 1;
+}
+
+document.addEventListener("click", e => {
+  const t = e.target;
+
+  const soon = t.closest("[data-soon]");
+  if (soon) { e.preventDefault(); showToast(soon.dataset.soon); closeMenu(); return; }
+
+  const fav = t.closest("[data-fav]");
+  if (fav) { e.stopPropagation(); toggleFavorite(fav.dataset.fav); return; }
+
+  const gal = t.closest("[data-gal]");
+  if (gal) {
+    const card = gal.closest(".stay-card");
+    goToSlide(card, +card.dataset.index + +gal.dataset.gal);
+    return;
+  }
+
+  const cat = t.closest("[data-cat]");
+  if (cat) {
+    state.category = cat.dataset.cat;
+    renderCategories(); renderStays();
+    cat.scrollIntoView({ behavior: "smooth", block: "nearest", inline: "center" });
+    return;
+  }
+
+  const dest = t.closest("[data-dest]");
+  if (dest) {
+    e.preventDefault();
+    state.destination = state.destination === dest.dataset.dest ? null : dest.dataset.dest;
+    state.query = ""; $("#qWhere").value = "";
+    refreshListings();
+    if (state.destination) scrollToListings();
+    return;
+  }
+
+  const coll = t.closest("[data-coll]");
+  if (coll) {
+    e.preventDefault();
+    state.collection = coll.dataset.coll;
+    refreshListings(); scrollToListings();
+    return;
+  }
+
+  const rm = t.closest("[data-remove]");
+  if (rm) { removeFilter(rm.dataset.remove); return; }
+
+  if (t.closest('[data-action="clear-filters"]')) { clearFilters(); return; }
+
+  const acc = t.closest(".acc-btn");
+  if (acc) {
+    const item = acc.closest(".acc-item");
+    const open = !item.classList.contains("is-open");
+    $$(".acc-item.is-open").forEach(o => { o.classList.remove("is-open"); o.querySelector(".acc-btn").setAttribute("aria-expanded", "false"); });
+    item.classList.toggle("is-open", open);
+    acc.setAttribute("aria-expanded", open);
+    return;
+  }
+
+  const card = t.closest(".stay-card");
+  if (card) { goDetail(card.dataset.stay); return; }
+});
+
+document.addEventListener("keydown", e => {
+  if (e.key === "Escape") { closeDrawer(); closeMenu(); closePopovers(); }
+  const card = e.target.closest && e.target.closest(".stay-card");
+  if (card && e.target === card && (e.key === "Enter" || e.key === " ")) { e.preventDefault(); goDetail(card.dataset.stay); }
+});
+
+let touchX = null;
+document.addEventListener("touchstart", e => {
+  if (e.target.closest(".stay-card .media")) touchX = e.touches[0].clientX;
+}, { passive: true });
+document.addEventListener("touchend", e => {
+  const media = e.target.closest(".stay-card .media");
+  if (touchX === null || !media) { touchX = null; return; }
+  const dx = e.changedTouches[0].clientX - touchX;
+  touchX = null;
+  if (Math.abs(dx) > 40) {
+    const card = media.closest(".stay-card");
+    goToSlide(card, +card.dataset.index + (dx < 0 ? 1 : -1));
+  }
+});
+
+$("#sortSelect").addEventListener("change", e => { state.sort = e.target.value; renderStays(); });
+$("#seeTopRated").addEventListener("click", e => {
+  e.preventDefault();
+  state.sort = "rating"; $("#sortSelect").value = "rating";
+  renderStays(); scrollToListings();
+});
+
+$("#favToggle").addEventListener("click", () => {
+  state.favoritesOnly = !state.favoritesOnly;
+  updateFavUI(); renderStays(); scrollToListings();
+});
+
+const nav = $("#nav");
+window.addEventListener("scroll", () => nav.classList.toggle("is-scrolled", window.scrollY > 8), { passive: true });
+
+const menuBtn = $("#menuBtn");
+function closeMenu() {
+  document.body.classList.remove("menu-open");
+  menuBtn.setAttribute("aria-expanded", "false");
+  menuBtn.setAttribute("aria-label", t("Menüyü aç"));
+  menuBtn.innerHTML = icon("i-menu");
+}
+menuBtn.addEventListener("click", () => {
+  const open = !document.body.classList.contains("menu-open");
+  document.body.classList.toggle("menu-open", open);
+  menuBtn.setAttribute("aria-expanded", open);
+  menuBtn.setAttribute("aria-label", open ? t("Menüyü kapat") : t("Menüyü aç"));
+  menuBtn.innerHTML = icon(open ? "i-close" : "i-menu");
+});
+$$("#mobileMenu a[href^='#']").forEach(a => a.addEventListener("click", closeMenu));
+window.addEventListener("resize", () => { if (window.innerWidth > 1024) closeMenu(); });
+
+const spy = new IntersectionObserver(entries => {
+  entries.forEach(en => {
+    if (en.isIntersecting) {
+      $$(".nav-links a").forEach(a => a.classList.toggle("is-active", a.dataset.nav === en.target.id));
+    }
+  });
+}, { rootMargin: "-45% 0px -50% 0px" });
+["konaklamalar", "destinasyonlar", "koleksiyonlar", "neden-stayora"].forEach(id => spy.observe(document.getElementById(id)));
+
+const qWhere = $("#qWhere"), qIn = $("#qIn"), qOut = $("#qOut");
+const suggestBox = $("#suggestBox"), guestBox = $("#guestBox"), guestTrigger = $("#guestTrigger");
+
+function closePopovers() {
+  suggestBox.classList.remove("is-open");
+  guestBox.classList.remove("is-open");
+  guestTrigger.setAttribute("aria-expanded", "false");
+}
+
+$$("[data-field]").forEach(f => {
+  f.addEventListener("focusin", () => f.classList.add("is-focus"));
+  f.addEventListener("focusout", () => f.classList.remove("is-focus"));
+  f.addEventListener("click", e => {
+    const input = f.querySelector("input");
+    if (input && e.target === f) input.focus();
+  });
+});
+
+let hlIndex = -1;
+function renderSuggestions() {
+  const q = normalize(qWhere.value);
+  let items;
+  if (!q) {
+    items = DESTINATIONS.map(d => ({ type: "dest", value: d.name, sub: `${priceFmt.format(d.stayCount)} ${tn(priceFmt.format(d.stayCount), "konaklama")}`, slug: d.slug }));
+  } else {
+    const dests = DESTINATIONS.filter(d => normalize(d.name).includes(q))
+      .map(d => ({ type: "dest", value: d.name, sub: "Destinasyon", slug: d.slug }));
+    const stays = STAYS.filter(s => normalize([s.title, s.city, s.district, s.region].join(" ")).includes(q))
+      .slice(0, 5).map(s => ({ type: "stay", value: s.title, sub: `${s.district}, ${s.city}`, id: s.id }));
+    items = [...dests, ...stays];
+  }
+  hlIndex = -1;
+  suggestBox.innerHTML = `
+    <p class="suggest-title">${q ? t("Eşleşen sonuçlar") : t("Popüler destinasyonlar")}</p>
+    ${items.length ? items.map((it, i) => `
+      <button type="button" class="suggest-item" role="option" data-sug="${i}" data-type="${it.type}"
+              data-value="${escapeHtml(it.value)}" ${it.slug ? `data-slug="${it.slug}"` : ""}>
+        <span class="suggest-icon">${icon(it.type === "dest" ? "i-pin" : "c-bungalow")}</span>
+        <span><strong>${escapeHtml(it.value)}</strong><span>${escapeHtml(it.sub)}</span></span>
+      </button>`).join("") : `<p class="suggest-empty">“${escapeHtml(qWhere.value)}${t("” için eşleşme yok. Aramayı yine de çalıştırabilirsiniz.")}</p>`}`;
+  suggestBox.classList.add("is-open");
+}
+qWhere.addEventListener("focus", () => { guestBox.classList.remove("is-open"); renderSuggestions(); });
+qWhere.addEventListener("input", renderSuggestions);
+qWhere.addEventListener("keydown", e => {
+  const opts = $$(".suggest-item", suggestBox);
+  if (e.key === "ArrowDown" || e.key === "ArrowUp") {
+    e.preventDefault();
+    if (!opts.length) return;
+    hlIndex = (hlIndex + (e.key === "ArrowDown" ? 1 : -1) + opts.length) % opts.length;
+    opts.forEach((o, i) => o.classList.toggle("is-hl", i === hlIndex));
+  } else if (e.key === "Enter" && hlIndex >= 0 && opts[hlIndex]) {
+    e.preventDefault(); pickSuggestion(opts[hlIndex]);
+  }
+});
+suggestBox.addEventListener("mousedown", e => e.preventDefault());
+suggestBox.addEventListener("click", e => {
+  const opt = e.target.closest(".suggest-item");
+  if (opt) pickSuggestion(opt);
+});
+function pickSuggestion(opt) {
+  qWhere.value = opt.dataset.value;
+  suggestBox.classList.remove("is-open");
+  qIn.focus();
+}
+
+const LIMITS = { adults: [0, 16], children: [0, 10] };
+function updateGuestUI() {
+  $("#adultsOut").textContent = state.adults;
+  $("#childrenOut").textContent = state.children;
+  $$("[data-step]").forEach(b => {
+    const [min, max] = LIMITS[b.dataset.step];
+    const v = state[b.dataset.step];
+    b.disabled = b.dataset.dir === "-1" ? v <= min : v >= max;
+  });
+  const parts = [];
+  if (state.adults) parts.push(`${state.adults} ${tn(state.adults, "yetişkin")}`);
+  if (state.children) parts.push(`${state.children} ${tn(state.children, "çocuk")}`);
+  guestTrigger.textContent = parts.length ? parts.join(", ") : t("Misafir ekleyin");
+  guestTrigger.classList.toggle("has-value", parts.length > 0);
+}
+guestTrigger.addEventListener("click", () => {
+  const open = !guestBox.classList.contains("is-open");
+  suggestBox.classList.remove("is-open");
+  guestBox.classList.toggle("is-open", open);
+  guestTrigger.setAttribute("aria-expanded", open);
+});
+guestBox.addEventListener("click", e => {
+  const b = e.target.closest("[data-step]");
+  if (!b) return;
+  const key = b.dataset.step;
+  const [min, max] = LIMITS[key];
+  if (key === "children" && b.dataset.dir === "1" && state.adults === 0) state.adults = 1;
+  state[key] = Math.max(min, Math.min(max, state[key] + +b.dataset.dir));
+  if (key === "adults" && state.adults === 0 && state.children > 0) state.adults = 1;
+  updateGuestUI();
+});
+
+document.addEventListener("click", e => {
+  if (!e.target.closest(".field-where")) suggestBox.classList.remove("is-open");
+  if (!e.target.closest(".field-guests")) { guestBox.classList.remove("is-open"); guestTrigger.setAttribute("aria-expanded", "false"); }
+});
+
+function syncDateLimits() {
+  const today = new Date();
+  qIn.min = toISO(today);
+  const minOut = new Date(qIn.value ? qIn.value + "T00:00:00" : today);
+  minOut.setDate(minOut.getDate() + 1);
+  qOut.min = toISO(minOut);
+}
+function validateDates() {
+  const err = $("#searchError");
+  const fIn = qIn.closest(".field"), fOut = qOut.closest(".field");
+  fIn.classList.remove("has-error"); fOut.classList.remove("has-error");
+  const msg = (text, ...fields) => {
+    fields.forEach(f => f.classList.add("has-error"));
+    err.innerHTML = icon("i-alert", "icon icon-sm") + text;
+    return false;
+  };
+  const today = toISO(new Date());
+  if (qIn.value && qIn.value < today) return msg(t("Giriş tarihi bugünden önce olamaz."), fIn);
+  if (qOut.value && !qIn.value) return msg(t("Lütfen önce giriş tarihini seçin."), fIn);
+  if (qIn.value && !qOut.value) return msg(t("Lütfen çıkış tarihini seçin."), fOut);
+  if (qIn.value && qOut.value && qOut.value <= qIn.value) return msg(t("Çıkış tarihi, giriş tarihinden sonra olmalıdır."), fOut);
+  if (nightsBetween(qIn.value, qOut.value) > 90) return msg(t("Tek seferde en fazla 90 gecelik konaklama aranabilir."), fOut);
+  err.textContent = "";
+  return true;
+}
+qIn.addEventListener("change", () => {
+  qIn.classList.toggle("is-empty", !qIn.value);
+  syncDateLimits();
+  if (qIn.value && qOut.value && qOut.value <= qIn.value) { qOut.value = ""; qOut.classList.add("is-empty"); }
+  $("#searchError").textContent = "";
+  qIn.closest(".field").classList.remove("has-error");
+  if (qIn.value && !qOut.value) { try { qOut.showPicker && qOut.showPicker(); } catch (e) { qOut.focus(); } }
+});
+qOut.addEventListener("change", () => {
+  qOut.classList.toggle("is-empty", !qOut.value);
+  $("#searchError").textContent = "";
+  qOut.closest(".field").classList.remove("has-error");
+});
+
+$("#searchForm").addEventListener("submit", e => {
+  e.preventDefault();
+  closePopovers();
+  if (!validateDates()) return;
+
+  const raw = qWhere.value.trim();
+  const params = new URLSearchParams({ city: "Milano" });
+  if (qIn.value) params.set("checkin", qIn.value);
+  if (qOut.value) params.set("checkout", qOut.value);
+  if (state.adults) params.set("adults", state.adults);
+  if (state.children) params.set("children", state.children);
+  if (raw && !/^milano/i.test(raw)) params.set("q", raw);
+  window.location.href = "/konaklamalar?" + params.toString();
+});
+
+let drawerStayId = null, lastFocus = null;
+function goDetail(id) {
+  const q = new URLSearchParams();
+  if (state.checkIn && state.checkOut) { q.set("checkin", state.checkIn); q.set("checkout", state.checkOut); }
+  const guests = state.adults + state.children;
+  if (guests) q.set("guests", guests);
+  window.location.href = `/konaklama/${id}` + (q.toString() ? `?${q}` : "");
+}
+
+function openDrawer(id) {
+  const s = STAYS.find(x => x.id === id);
+  if (!s) return;
+  drawerStayId = id;
+  lastFocus = document.activeElement;
+  const gallery = s.images.map((src, i) => `
+    <div class="media-slide">
+      <img src="${src}" alt="${escapeHtml(s.title)}${t(", fotoğraf")} ${i + 1}" onerror="imgFailed(this)">
+      <div class="img-fallback">${icon("i-image")}</div>
+    </div>`).join("");
+  $("#drawerContent").innerHTML = `
+    <div class="drawer-gallery">${gallery}</div>
+    <div class="drawer-body">
+      <h2 id="drawerTitle">${escapeHtml(s.title)}</h2>
+      <p class="drawer-loc">${escapeHtml(s.district)}, ${escapeHtml(s.city)} · ${icon("i-star", "icon icon-xs")} ${s.reviewCount ? `${formatRating(s.rating)} (${s.reviewCount} ${t("değerlendirme)")}` : t("Henüz değerlendirme yok")}</p>
+      <div class="drawer-stats">
+        <span>${icon("i-users", "icon icon-sm")} ${s.guestCapacity} ${tn(s.guestCapacity, "misafir")}</span>
+        <span>${icon("i-bed", "icon icon-sm")} ${s.bedroomCount} ${tn(s.bedroomCount, "yatak odası#2")}</span>
+        <span>${icon("i-bath", "icon icon-sm")} ${s.bathroomCount} ${tn(s.bathroomCount, "banyo")}</span>
+      </div>
+      <p class="drawer-desc">${escapeHtml(s.description)}</p>
+      <h3>Olanaklar</h3>
+      <ul class="amenities">${s.amenities.map(a => `<li>${escapeHtml(a)}</li>`).join("")}</ul>
+      <div class="note">${icon("i-info", "icon icon-sm")}<span>${escapeHtml(s.region)} · ${s.bedCount} ${tn(s.bedCount, "yatak ·")} ${s.squareMeters} ${t("m². Toplam tutarı görmek için yukarıdan tarih seçin.")}</span></div>
+    </div>`;
+  $(".drawer-loc .icon", $("#drawerContent")).style.cssText = "fill:currentColor;stroke:none;vertical-align:-1px";
+  renderDrawerFoot(s);
+  document.body.classList.add("drawer-open");
+  $("#drawer").setAttribute("aria-hidden", "false");
+  $("#drawerContent").scrollTop = 0;
+  setTimeout(() => $("#drawerClose").focus(), 50);
+}
+function renderDrawerFoot(s) {
+  const fav = state.favorites.has(s.id);
+  const nights = nightsBetween(state.checkIn, state.checkOut);
+  $("#drawerFoot").innerHTML = `
+    <div class="price">
+      <strong>${formatPrice(s.pricePerNight)}</strong> <span>${t("/ gece")}</span>
+      <small>${nights > 0 ? `${nights} ${t("gece için tahmini toplam")} ${formatPrice(s.pricePerNight * nights)}` : t("Toplam tutar için tarih seçin")}</small>
+    </div>
+    <button type="button" class="btn btn-outline drawer-fav ${fav ? "is-fav" : ""}" data-fav="${s.id}" aria-pressed="${fav}">
+      <svg class="icon icon-sm" aria-hidden="true"><use href="#i-heart"/></svg> ${fav ? t("Favorilerde") : t("Favorilere ekle")}
+    </button>`;
+}
+function closeDrawer() {
+  if (!document.body.classList.contains("drawer-open")) return;
+  document.body.classList.remove("drawer-open");
+  $("#drawer").setAttribute("aria-hidden", "true");
+  drawerStayId = null;
+  if (lastFocus) lastFocus.focus({ preventScroll: true });
+}
+$("#drawerClose").addEventListener("click", closeDrawer);
+$("#drawerBackdrop").addEventListener("click", closeDrawer);
+
+$("#year").textContent = new Date().getFullYear();
+syncDateLimits();
+updateGuestUI();
+updateFavUI();
+renderCategories();
+renderDestinations();
+renderStays();
+renderCollections();
+renderPopular();
+renderFeatures();
+renderReviews();
+renderFaq();
+</script>
+<script>
+  (() => {
+    const menu = document.querySelector(".lang-menu");
+    if (!menu) return;
+    const btn = menu.querySelector(".lang-btn"), pop = menu.querySelector(".lang-pop");
+    btn.addEventListener("click", e => { e.stopPropagation(); pop.hidden = !pop.hidden; btn.setAttribute("aria-expanded", String(!pop.hidden)); });
+    document.addEventListener("click", e => { if (!menu.contains(e.target)) { pop.hidden = true; btn.setAttribute("aria-expanded", "false"); } });
+    document.addEventListener("keydown", e => { if (e.key === "Escape") { pop.hidden = true; btn.setAttribute("aria-expanded", "false"); } });
+  })();
+</script>
+<partial name="_StayAssistant" />
+</body>
+</html>

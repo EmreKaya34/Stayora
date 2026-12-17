@@ -1,0 +1,10 @@
+@{
+    var current = System.Globalization.CultureInfo.CurrentUICulture.TwoLetterISOLanguageName;
+    var returnUrl = Context.Request.Path + Context.Request.QueryString;
+    var languages = new[] { ("tr-TR", "TR", "Türkçe"), ("en-US", "EN", "English"), ("it-IT", "IT", "Italiano") };
+}
+@foreach (var (culture, code, name) in languages)
+{
+    <a href="/dil/@culture?returnUrl=@Uri.EscapeDataString(returnUrl)" lang="@culture[..2]" title="@name"
+       aria-current="@(current == culture[..2] ? "true" : null)" class="lang-link @(current == culture[..2] ? "is-active" : "")">@code</a>
+}

@@ -1,0 +1,182 @@
+﻿@using MYAcademy_AirbnbProject.Dtos.AmenityDtos
+@using MYAcademy_AirbnbProject.Helpers
+@model UpdateAmenityDto
+@{
+    ViewData["Title"] = "Olanağı Düzenle";
+    Layout = "~/Views/AdminLayout/Index.cshtml";
+}
+
+<partial name="_AdminFormStyles" />
+
+<section class="page-head">
+    <div>
+        <h1>@L["Olanağı Düzenle"]</h1>
+        <p><b>@Model.AmenityName</b> @L["olanağının bilgilerini güncelleyin."]</p>
+    </div>
+    <div class="page-actions">
+        <a class="cc-cancel" asp-action="AmenityList">@L["← Olanak Listesi"]</a>
+    </div>
+</section>
+
+<div class="cc-grid">
+    <form class="card" id="amenityForm" asp-action="UpdateAmenity" method="post" aria-labelledby="amenityFormTitle">
+        <input type="hidden" asp-for="AmenityId" />
+
+        <div class="card-head" style="padding-bottom:16px;border-bottom:1px solid var(--line)">
+            <h2 id="amenityFormTitle">@L["Olanak Bilgileri"]</h2>
+            <span class="meta"><span style="color:var(--danger)">*</span> @L["zorunlu alan"]</span>
+        </div>
+
+        <div class="cc-body">
+            <div asp-validation-summary="ModelOnly" class="cc-err"></div>
+
+            <div class="cc-field">
+                <label asp-for="AmenityName">@L["Olanak Adı"]<span class="req">*</span></label>
+                <input asp-for="AmenityName" class="cc-input" placeholder="@L["Örn. Bulaşık Makinesi"]" maxlength="40" autocomplete="off" />
+                <span asp-validation-for="AmenityName" class="cc-err"></span>
+            </div>
+
+            <details class="cc-field" style="border:1px solid var(--line,#E5E7EB);border-radius:10px;padding:12px 14px"@(new[] { Model?.AmenityNameEn, Model?.AmenityNameIt }.Any(x => !string.IsNullOrWhiteSpace(x)) ? " open" : "")>
+                <summary style="cursor:pointer;font-weight:600">@L["Çeviriler (EN / IT)"]</summary>
+                <p class="cc-hint" style="margin:6px 0 0">@L["Boş bırakılan alanlarda Türkçe metin gösterilir."]</p>
+                <div class="cc-field" style="margin:12px 0 0">
+                    <label asp-for="AmenityNameEn">@L["Olanak adı (EN)"]</label>
+                    <input asp-for="AmenityNameEn" class="cc-input" maxlength="40" autocomplete="off" />
+                    <span asp-validation-for="AmenityNameEn" class="cc-err"></span>
+                </div>
+                <div class="cc-field" style="margin:12px 0 0">
+                    <label asp-for="AmenityNameIt">@L["Olanak adı (IT)"]</label>
+                    <input asp-for="AmenityNameIt" class="cc-input" maxlength="40" autocomplete="off" />
+                    <span asp-validation-for="AmenityNameIt" class="cc-err"></span>
+                </div>
+            </details>
+
+            <div class="cc-field">
+                <label>@L["İkon"]<span class="req">*</span></label>
+                <fieldset class="cc-icons">
+                    <legend class="sr-only">@L["İkon seçin"]</legend>
+                    @foreach (var icon in AmenityIcons.All)
+                    {
+                        <div class="cc-icon">
+                            <input type="radio" name="Icon" id="icon-@icon.Key" value="@icon.Key" checked="@(Model?.Icon == icon.Key)" />
+                            <label for="icon-@icon.Key">
+                                <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round">@Html.Raw(icon.Value.Svg)</svg>
+                                @L[icon.Value.Label]
+                            </label>
+                        </div>
+                    }
+                </fieldset>
+                <span asp-validation-for="Icon" class="cc-err"></span>
+            </div>
+
+            <label class="cc-switch" for="IsActive">
+                <span>
+                    <b>@L["Aktif"]</b>
+                    <small>@L["Kapalıysa konaklama formunda ve ziyaretçi filtrelerinde görünmez."]</small>
+                </span>
+                <input asp-for="IsActive" type="checkbox" role="switch" />
+            </label>
+        </div>
+
+        <div class="cc-foot">
+            <span class="cc-dirty">@L["Kaydedilmemiş değişiklikler var"]</span>
+            <div class="cc-foot-actions">
+                <button type="button" class="cc-cancel" id="resetBtn" disabled>
+                    <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"><path d="M4 12a8 8 0 102.4-5.7M4 4v4.5h4.5" /></svg>
+                    @L["Geri Al"]
+                </button>
+                <button type="submit" class="btn btn-accent" id="saveBtn" disabled>
+                    <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M5 12.5l4.5 4.5L19 7.5" /></svg>
+                    @L["Değişiklikleri Kaydet"]
+                </button>
+            </div>
+        </div>
+    </form>
+
+    <aside class="cc-preview" aria-label="@L["Önizleme"]">
+        <div>
+            <div class="cc-pv-label">@L["Önizleme"]</div>
+            <div class="card cc-pv-chip">
+                <span class="am-icon"><svg id="pvIcon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round">@Html.Raw(AmenityIcons.Svg(Model?.Icon))</svg></span>
+                <div>
+                    <b id="pvName">@L["Olanak adı#2"]</b>
+                    <span id="pvStatus"></span>
+                </div>
+            </div>
+        </div>
+
+        <div class="cc-danger">
+            <b>@L["Olanağı sil#2"]</b>
+            <p>@L["Olanak kalıcı olarak silinir. Konaklamalarda kullanılıyorsa silinmez; sadece gizlemek için \"Aktif\" anahtarını kapatın."]</p>
+            <form asp-action="DeleteAmenity" asp-route-id="@Model.AmenityId" method="post" data-confirm="@Model.AmenityName">
+                <button type="submit" class="cc-del">
+                    <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M4.5 7h15M9.5 7V4.5h5V7M6.5 7l1 13h9l1-13M10 11v5.5M14 11v5.5" /></svg>
+                    @L["Olanağı Sil"]
+                </button>
+            </form>
+        </div>
+    </aside>
+</div>
+
+<script>window.I18N = Object.assign(window.I18N || {}, @Json.Serialize(new[] { "\" olanağı silinecek. Bu işlem geri alınamaz. Devam edilsin mi?", "Aktif", "Olanak adı#2", "Pasif" }.ToDictionary(k => k, k => L[k].Value)));</script>
+<script>
+    var _t = window._t || (window._t = k => (window.I18N && window.I18N[k]) || k);
+    (function () {
+        var $ = function (id) { return document.getElementById(id); };
+        var form = $("amenityForm");
+        var nameIn = $("AmenityName"), activeIn = $("IsActive");
+        var radios = Array.prototype.slice.call(document.querySelectorAll('input[name="Icon"]'));
+        var saveBtn = $("saveBtn"), resetBtn = $("resetBtn");
+
+        function selectedIcon() {
+            var r = radios.filter(function (x) { return x.checked; })[0];
+            return r ? r.value : "";
+        }
+        var original = { name: nameIn.value, icon: selectedIcon(), active: activeIn.checked };
+
+        function syncPreview() {
+            var v = nameIn.value.trim();
+            $("pvName").textContent = v || _t("Olanak adı#2");
+            $("pvName").classList.toggle("is-placeholder", !v);
+            $("pvStatus").innerHTML = activeIn.checked
+                ? '<span class="badge b-ok">' + _t("Aktif") + '</span>'
+                : '<span class="badge b-done">' + _t("Pasif") + '</span>';
+            var checked = radios.filter(function (x) { return x.checked; })[0];
+            if (checked) $("pvIcon").innerHTML = checked.nextElementSibling.querySelector("svg").innerHTML;
+        }
+        var dirty = false;
+        function checkDirty() {
+            var nameChanged = nameIn.value !== original.name;
+            nameIn.classList.toggle("is-changed", nameChanged);
+            dirty = nameChanged || selectedIcon() !== original.icon || activeIn.checked !== original.active;
+            form.classList.toggle("is-dirty", dirty);
+            saveBtn.disabled = !dirty;
+            resetBtn.disabled = !dirty;
+        }
+
+        function onChange() { syncPreview(); checkDirty(); }
+        nameIn.addEventListener("input", onChange);
+        activeIn.addEventListener("change", onChange);
+        radios.forEach(function (r) { r.addEventListener("change", onChange); });
+        resetBtn.addEventListener("click", function () {
+            nameIn.value = original.name;
+            activeIn.checked = original.active;
+            radios.forEach(function (r) { r.checked = r.value === original.icon; });
+            onChange();
+        });
+        var submitting = false;
+        form.addEventListener("submit", function () { submitting = true; });
+        window.addEventListener("beforeunload", function (e) {
+            if (dirty && !submitting) { e.preventDefault(); e.returnValue = ""; }
+        });
+        document.querySelectorAll("form[data-confirm]").forEach(function (f) {
+            f.addEventListener("submit", function (e) {
+                if (!confirm('"' + f.getAttribute("data-confirm") + _t("\" olanağı silinecek. Bu işlem geri alınamaz. Devam edilsin mi?"))) { e.preventDefault(); return; }
+                submitting = true;
+            });
+        });
+
+        syncPreview();
+        checkDirty();
+    })();
+</script>

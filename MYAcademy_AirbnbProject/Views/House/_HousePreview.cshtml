@@ -1,0 +1,79 @@
+﻿@using MYAcademy_AirbnbProject.Dtos.HouseDtos
+@model IHouseFormDto
+
+
+<style>
+    .hp-card { overflow: hidden; padding: 0 }
+    .hp-cover { position: relative; aspect-ratio: 4/3; background: #F1F3F6 center/cover no-repeat; display: grid; place-items: center; color: #A0A7B2; font-size: 12.5px }
+    .hp-cover.has-img > span { display: none }  
+    .hp-badges { position: absolute; top: 12px; left: 12px; display: flex; gap: 6px }
+    .hp-body { padding: 14px 16px 16px; display: grid; gap: 6px }
+    .hp-body h3 { margin: 0; font-size: 16px; font-weight: 700 }
+    .hp-meta { font-size: 13px; color: var(--muted) }
+    .hp-price { font-size: 15px }
+    .hp-price b { font-family: var(--font-head); font-size: 18px }
+    .hp-thumbs { display: grid; grid-template-columns: repeat(3,1fr); gap: 6px; padding: 0 16px 16px }
+    .hp-thumbs img { width: 100%; aspect-ratio: 1; object-fit: cover; border-radius: 6px; background: #F1F3F6 }
+</style>
+
+<div class="cc-pv-label">@L["Önizleme"]</div>
+<div class="card hp-card">
+    <div class="hp-cover" id="hpCover">
+        <span>@L["Kapak görseli burada görünür"]</span>
+        <div class="hp-badges" id="hpBadges"></div>
+    </div>
+    <div class="hp-body">
+        <h3 id="hpTitle">@L["Konaklama başlığı"]</h3>
+        <div class="hp-meta" id="hpMeta">@L["Kategori · Bölge"]</div>
+        <div class="hp-meta" id="hpRooms"></div>
+        <div class="hp-price"><b id="hpPrice">—</b> @L["€ / gece"]</div>
+    </div>
+    <div class="hp-thumbs" id="hpThumbs"></div>
+</div>
+
+<script>window.I18N = Object.assign(window.I18N || {}, @Json.Serialize(new[] { " banyo", " misafir · ", " yatak odası · ", "Bölge", "Kategori", "Konaklama başlığı", "Yayında", "Öne çıkan#2" }.ToDictionary(k => k, k => L[k].Value)));</script>
+<script>
+    var _t = window._t || (window._t = k => (window.I18N && window.I18N[k]) || k);
+    (function () {
+        var $ = function (id) { return document.getElementById(id); };
+        var title = $("Title"), desc = $("Description"), cat = $("CategoryId"), dist = $("DistrictId"),
+            price = $("PricePerNight"), guests = $("GuestCapacity"), bedrooms = $("BedroomCount"), baths = $("BathroomCount"),
+            cover = $("ImageUrl"), images = $("Images"), published = $("IsPublished"), featured = $("IsFeatured");
+
+        function optionText(sel) { return sel.value ? sel.options[sel.selectedIndex].text : ""; }
+        function imageLines() {
+            return images.value.split("\n").map(function (x) { return x.trim(); })
+                .filter(function (x) { return /^https?:\/\//i.test(x); });
+        }
+
+        function render() {
+            $("hpTitle").textContent = title.value.trim() || _t("Konaklama başlığı");
+            $("hpMeta").textContent = [optionText(cat) || _t("Kategori"), optionText(dist) || _t("Bölge")].join(" · ");
+            $("hpRooms").textContent = (guests.value || 0) + _t(" misafir · ") + (bedrooms.value || 0) + _t(" yatak odası · ") + (baths.value || 0) + _t(" banyo");
+            $("hpPrice").textContent = price.value.trim() || "—";
+            $("descCount").textContent = desc.value.length;
+
+            var lines = imageLines();
+            $("imageCount").textContent = lines.length;
+            var coverUrl = /^https?:\/\//i.test(cover.value.trim()) ? cover.value.trim() : (lines[0] || "");
+            $("hpCover").style.backgroundImage = coverUrl ? "url('" + coverUrl.replace(/'/g, "%27") + "')" : "";
+            $("hpCover").classList.toggle("has-img", !!coverUrl);
+            $("hpThumbs").innerHTML = "";
+            lines.slice(0, 6).forEach(function (u) {
+                var img = document.createElement("img");
+                img.src = u; img.alt = ""; img.loading = "lazy";
+                $("hpThumbs").appendChild(img);
+            });
+
+            $("hpBadges").innerHTML =
+                (published.checked ? '<span class="badge b-ok">' + _t("Yayında") + '</span>' : '<span class="badge b-done">Taslak</span>') +
+                (featured.checked ? '<span class="badge b-wait">' + _t("Öne çıkan#2") + '</span>' : '');
+
+            $("amenityCount").textContent = document.querySelectorAll('input[name="AmenityIds"]:checked').length;
+        }
+
+        document.getElementById("houseForm").addEventListener("input", render);
+        document.getElementById("houseForm").addEventListener("change", render);
+        render();
+    })();
+</script>

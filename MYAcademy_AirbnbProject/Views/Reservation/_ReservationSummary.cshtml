@@ -1,0 +1,131 @@
+﻿<style>
+    .rs-img { aspect-ratio: 16/9; background: #F1F3F6 center/cover no-repeat; border-bottom: 1px solid var(--line) }
+    .rs-body { padding: 14px 16px 16px; display: grid; gap: 12px }
+    .rs-body h3 { margin: 0; font-size: 16px; font-weight: 600 }
+    .rs-body small { color: var(--muted); font-size: 13px }
+    .rs-lines { display: grid; gap: 6px; font-size: 13.5px }
+    .rs-lines div, .rs-price div { display: flex; justify-content: space-between; gap: 10px }
+    .rs-lines span:first-child, .rs-price span:first-child { color: var(--muted) }
+    .rs-price { display: grid; gap: 6px; padding-top: 12px; border-top: 1px dashed var(--line); font-size: 13.5px }
+    .rs-price .total { font-weight: 700; font-size: 15px }
+    .rs-price .total span:first-child { color: var(--text) }
+    .rs-av { display: flex; gap: 8px; align-items: flex-start; padding: 10px 12px; border-radius: 10px; font-size: 13px; line-height: 1.45; background: #F1F3F6; color: var(--muted) }
+    .rs-av.is-ok { background: #EAF6EF; color: #1E6B43 }
+    .rs-av.is-bad { background: var(--danger-bg); color: var(--danger-tx) }
+    .rs-av b { font-weight: 600 }
+</style>
+
+<div>
+    <div class="cc-pv-label">@L["Rezervasyon özeti"]</div>
+    <div class="card cc-pv-card">
+        <div class="rs-img" id="rsImg"></div>
+        <div class="rs-body">
+            <div>
+                <h3 id="rsTitle">@L["Konaklama seçin"]</h3>
+                <small id="rsDistrict"></small>
+            </div>
+            <div class="rs-lines">
+                <div><span>@L["Misafir#2"]</span><b id="rsGuest">—</b></div>
+                <div><span>@L["Tarihler"]</span><b id="rsDates">—</b></div>
+                <div><span>@L["Kişi / kapasite"]</span><b id="rsGuests">—</b></div>
+            </div>
+            <div class="rs-price">
+                <div><span id="rsCalc">@L["Gecelik fiyat × gece"]</span><span id="rsSub">—</span></div>
+                <div class="total"><span>@L["Toplam"]</span><span id="rsTotal">—</span></div>
+                <small id="rsPriceNote"></small>
+            </div>
+            <div class="rs-av" id="rsAvailability" role="status" aria-live="polite">@L["Tarih ve konaklama seçildiğinde müsaitlik kontrol edilir."]</div>
+        </div>
+    </div>
+</div>
+
+<script>window.I18N = Object.assign(window.I18N || {}, @Json.Serialize(new[] { "&nbsp;Bu tarihlerde çakışan rezervasyon yok.", ") korunuyor; güncel fiyat", ", Milano ·", "/ gece", "Bu konaklama en fazla", "Gecelik fiyat × gece", "Konaklama seçin", "Kontrol ediliyor…", "Müsait.", "Müsaitlik şu an kontrol edilemedi; kayıt sırasında yine kontrol edilecek.", "Rezervasyon anındaki fiyat (", "Tarih ve konaklama seçildiğinde müsaitlik kontrol edilir.", "Tutar kayıt sırasında sunucuda yeniden hesaplanır.", "gece", "kişilik." }.ToDictionary(k => k, k => L[k].Value)));</script>
+<script>
+    var _t = window._t || (window._t = k => (window.I18N && window.I18N[k]) || k);
+    (() => {
+        "use strict";
+        const form = document.getElementById("reservationForm");
+        const $ = id => document.getElementById(id);
+        const house = $("HouseId"), user = $("AppUserId"), checkIn = $("CheckInDate"), checkOut = $("CheckOutDate"), guests = $("GuestCount"), status = $("Status");
+        const excludeId = form.dataset.reservationId || "";
+        const originalHouse = form.dataset.originalHouse || "";
+        const storedPrice = Number(form.dataset.storedPrice || 0);
+        const money = n => `${Number(n).toLocaleString(document.documentElement.lang || "tr", { maximumFractionDigits: 2 })} €`;
+        const fmt = v => v ? new Date(v + "T00:00:00").toLocaleDateString(document.documentElement.lang || "tr", { day: "numeric", month: "short", year: "numeric" }) : "";
+        const nightsOf = () => checkIn.value && checkOut.value ? Math.round((new Date(checkOut.value) - new Date(checkIn.value)) / 864e5) : 0;
+
+        function render() {
+            const opt = house.selectedOptions[0];
+            const hasHouse = opt && opt.value;
+            const capacity = hasHouse ? Number(opt.dataset.capacity) : 0;
+            const keepsOldPrice = excludeId && house.value === originalHouse && storedPrice > 0;
+            const price = keepsOldPrice ? storedPrice : (hasHouse ? Number(opt.dataset.price) : 0);
+            const nights = nightsOf();
+
+            $("rsTitle").textContent = hasHouse ? opt.textContent.trim() : _t("Konaklama seçin");
+            $("rsDistrict").textContent = hasHouse ? `${opt.dataset.district}${_t(", Milano ·")} ${money(opt.dataset.price)} ${_t("/ gece")}` : "";
+            $("rsImg").style.backgroundImage = hasHouse && opt.dataset.img ? `url('${opt.dataset.img.replace(/'/g, "%27")}'}` : "";
+            $("rsGuest").textContent = user.value ? user.selectedOptions[0].textContent.trim() : "—";
+            $("rsDates").textContent = nights > 0 ? `${fmt(checkIn.value)} – ${fmt(checkOut.value)}` : "—";
+            $("rsGuests").textContent = hasHouse ? `${guests.value || 0} / ${capacity}` : (guests.value || "—");
+            $("capacityHint").textContent = hasHouse ? `${_t("Bu konaklama en fazla")} ${capacity} ${_t("kişilik.")}` : "";
+            guests.max = hasHouse ? capacity : 50;
+
+            $("rsCalc").textContent = price && nights > 0 ? `${money(price)} × ${nights} ${_t("gece")}` : _t("Gecelik fiyat × gece");
+            $("rsSub").textContent = price && nights > 0 ? money(price * nights) : "—";
+            $("rsTotal").textContent = price && nights > 0 ? money(price * nights) : "—";
+            $("rsPriceNote").textContent = keepsOldPrice && storedPrice !== Number(opt.dataset.price)
+                ? `${_t("Rezervasyon anındaki fiyat (")}${money(storedPrice)}${_t(") korunuyor; güncel fiyat")} ${money(opt.dataset.price)}.`
+                : _t("Tutar kayıt sırasında sunucuda yeniden hesaplanır.");
+        }
+
+        let timer, requestNo = 0;
+        function checkAvailability() {
+            clearTimeout(timer);
+            timer = setTimeout(async () => {
+                const box = $("rsAvailability");
+                if (!house.value || !checkIn.value || !checkOut.value) {
+                    box.className = "rs-av";
+                    box.textContent = _t("Tarih ve konaklama seçildiğinde müsaitlik kontrol edilir.");
+                    return;
+                }
+                const no = ++requestNo;
+                const params = new URLSearchParams(new FormData(form));
+                params.delete("__RequestVerificationToken");
+                params.set("excludeId", excludeId);
+                box.className = "rs-av";
+                box.textContent = _t("Kontrol ediliyor…");
+                try {
+                    const res = await fetch(`@Url.Action("CheckAvailability", "Reservation")?${params}`);
+                    const errors = await res.json();
+                    if (no !== requestNo) return;
+                    const keys = ["HouseId", "CheckInDate", "CheckOutDate", "GuestCount", "Status", "AppUserId"];
+                    const list = keys.filter(k => errors[k]).map(k => errors[k]);
+                    if (list.length) {
+                        box.className = "rs-av is-bad";
+                        box.innerHTML = list.map(m => `<span>${m.replace(/[&<>]/g, c => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;" }[c]))}</span>`).join("<br>");
+                    } else {
+                        box.className = "rs-av is-ok";
+                        box.innerHTML = "<b>" + _t("Müsait.") + "</b>" + _t("&nbsp;Bu tarihlerde çakışan rezervasyon yok.") + "";
+                    }
+                } catch (e) {
+                    box.className = "rs-av";
+                    box.textContent = _t("Müsaitlik şu an kontrol edilemedi; kayıt sırasında yine kontrol edilecek.");
+                }
+            }, 300);
+        }
+
+        checkIn.addEventListener("change", () => {
+            if (checkIn.value && (!checkOut.value || checkOut.value <= checkIn.value)) {
+                const d = new Date(checkIn.value); d.setDate(d.getDate() + 1);
+                checkOut.value = d.toISOString().slice(0, 10);
+            }
+            checkOut.min = checkIn.value;
+        });
+        form.addEventListener("input", render);
+        form.addEventListener("change", () => { render(); checkAvailability(); });
+        checkOut.min = checkIn.value;
+        render();
+        checkAvailability();
+    })();
+</script>

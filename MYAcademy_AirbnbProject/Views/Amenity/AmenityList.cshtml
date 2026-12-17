@@ -1,0 +1,339 @@
+﻿@using MYAcademy_AirbnbProject.Dtos.AmenityDtos
+@using MYAcademy_AirbnbProject.Helpers
+@model List<ResultAmenityWithUsageDto>
+@{
+    ViewData["Title"] = "Olanaklar";
+    Layout = "~/Views/AdminLayout/Index.cshtml";
+
+    var amenities = Model ?? new List<ResultAmenityWithUsageDto>();
+
+    var activeCount = amenities.Count(x => x.IsActive);
+    var mostUsed = amenities.OrderByDescending(x => x.HouseCount).FirstOrDefault();
+    var leastUsed = amenities.Where(x => x.IsActive).OrderBy(x => x.HouseCount).FirstOrDefault();
+    var unusedCount = amenities.Count(x => x.HouseCount == 0);
+    var successMessage = TempData["Success"] as string;
+    var errorMessage = TempData["Error"] as string;
+}
+
+<style>
+
+    [hidden] {
+        display: none !important
+    }
+
+    .stats.stats-4 {
+        grid-template-columns: repeat(4,minmax(0,1fr))
+    }
+
+    .ic-amen {
+        background: #EEF1F5;
+        color: var(--navy)
+    }
+
+    .ic-on {
+        background: var(--success-bg);
+        color: var(--success-tx)
+    }
+
+    .ic-top {
+        background: var(--accent-soft);
+        color: var(--accent-dark)
+    }
+
+    .ic-low {
+        background: var(--warning-bg);
+        color: var(--warning-tx)
+    }
+
+    .am-table {
+        width: 100%;
+        border-collapse: collapse
+    }
+
+        .am-table th {
+            background: #FAFBFC;
+            text-align: left;
+            font-size: 12.5px;
+            font-weight: 600;
+            color: var(--muted);
+            padding: 10px;
+            border-bottom: 1px solid var(--line)
+        }
+
+        .am-table td {
+            padding: 12px 10px;
+            border-bottom: 1px solid var(--line-soft);
+            font-size: 14px;
+            vertical-align: middle
+        }
+
+        .am-table tr:last-child td {
+            border-bottom: 0
+        }
+
+        .am-table th:first-child, .am-table td:first-child {
+            padding-left: 20px
+        }
+
+        .am-table th:last-child, .am-table td:last-child {
+            padding-right: 16px;
+            text-align: right
+        }
+
+        .am-table tr.is-inactive .am-name {
+            opacity: .55
+        }
+
+    .am-name {
+        display: flex;
+        align-items: center;
+        gap: 12px
+    }
+
+    .am-icon {
+        width: 38px;
+        height: 38px;
+        border-radius: 10px;
+        display: grid;
+        place-items: center;
+        background: var(--accent-soft);
+        color: var(--accent-dark);
+        flex: none
+    }
+
+        .am-icon svg {
+            width: 20px;
+            height: 20px
+        }
+
+    .am-name small {
+        display: block;
+        font-size: 12.5px;
+        color: var(--muted)
+    }
+
+    .am-usage {
+        display: grid;
+        grid-template-columns: 150px auto;
+        align-items: center;
+        gap: 10px;
+        min-width: 230px
+    }
+
+    .am-bar {
+        height: 7px;
+        border-radius: 999px;
+        background: #EEF0F3;
+        overflow: hidden
+    }
+
+        .am-bar i {
+            display: block;
+            height: 100%;
+            border-radius: inherit;
+            background: var(--navy)
+        }
+
+    .am-usage b {
+        font-variant-numeric: tabular-nums;
+        font-weight: 600;
+        white-space: nowrap
+    }
+
+        .am-usage b small {
+            color: var(--muted);
+            font-weight: 500;
+            margin-left: 4px
+        }
+
+    .actions {
+        display: inline-flex;
+        align-items: center;
+        gap: 6px
+    }
+
+        .actions form {
+            display: inline
+        }
+
+    .btn-sm {
+        height: 32px;
+        padding: 0 10px;
+        font-size: 13px;
+        gap: 6px
+    }
+
+        .btn-sm svg {
+            width: 15px;
+            height: 15px
+        }
+
+    .btn-icon {
+        width: 32px;
+        padding: 0;
+        justify-content: center
+    }
+
+    .btn[disabled] {
+        opacity: .45;
+        cursor: not-allowed
+    }
+
+    .toast.is-error {
+        background: var(--danger-tx)
+    }
+
+    @@media (max-width:1100px) {
+        .stats.stats-4 {
+            grid-template-columns: repeat(2,minmax(0,1fr))
+        }
+    }
+</style>
+<section class="page-head">
+    <div>
+        <h1>@L["Olanaklar"]</h1>
+        <p>@L["Konaklamalarda sunulan olanakları yönetin. Konaklama formunda ve ziyaretçi filtrelerinde bu liste kullanılır."]</p>
+    </div>
+    <div class="page-actions">
+        <a class="btn btn-accent" asp-action="CreateAmenity">
+            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round"><path d="M12 5v14M5 12h14" /></svg>
+            @L["Yeni Olanak"]
+        </a>
+    </div>
+</section>
+<section class="stats stats-4" aria-label="@L["Olanak özeti"]">
+    <article class="stat">
+        <div class="stat-top">
+            <span class="stat-icon ic-amen"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"><rect x="3.5" y="3.5" width="7" height="7" rx="1.5" /><rect x="13.5" y="3.5" width="7" height="7" rx="1.5" /><rect x="3.5" y="13.5" width="7" height="7" rx="1.5" /><rect x="13.5" y="13.5" width="7" height="7" rx="1.5" /></svg></span>
+            <span class="stat-label">@L["Toplam Olanak"]</span>
+        </div>
+        <div class="stat-value">@amenities.Count</div>
+        <p class="stat-note"><b>@activeCount</b> @L["aktif ·"] <b>@(amenities.Count - activeCount)</b> @L["pasif#2"]</p>
+    </article>
+    <article class="stat">
+        <div class="stat-top">
+            <span class="stat-icon ic-top"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"><path d="M4 17l5-5 4 4 7-7M15 9h5v5" /></svg></span>
+            <span class="stat-label">@L["En Yaygın"]</span>
+        </div>
+        <div class="stat-value">@(mostUsed?.AmenityName ?? "—")</div>
+        <p class="stat-note">@if (mostUsed != null) {
+        <text>@L["Konaklamaların %{0}'inde var", mostUsed.UsagePercent]</text>
+                }
+</p>
+    </article>
+    <article class="stat">
+        <div class="stat-top">
+            <span class="stat-icon ic-low"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"><path d="M4 7l5 5 4-4 7 7M15 15h5v-5" /></svg></span>
+            <span class="stat-label">@L["En Az Kullanılan"]</span>
+        </div>
+        <div class="stat-value">@(leastUsed?.AmenityName ?? "—")</div>
+        <p class="stat-note">@if (leastUsed != null) {
+        <text><b>@leastUsed.HouseCount</b> @L["konaklamada var"]</text>
+                }
+</p>
+    </article>
+    <article class="stat">
+        <div class="stat-top">
+            <span class="stat-icon ic-on"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"><path d="M3.5 11L12 4l8.5 7M5.5 9.5V20h13V9.5M10 20v-5h4v5" /></svg></span>
+            <span class="stat-label">@L["Kullanılmayan"]</span>
+        </div>
+        <div class="stat-value">@unusedCount</div>
+        <p class="stat-note">@(unusedCount == 0 ? L["Tüm olanaklar en az bir konaklamada var"].Value : L["Hiçbir konaklamada olmayan olanak"].Value)</p>
+    </article>
+</section>
+<section class="card" aria-labelledby="amListTitle">
+    <div class="card-head">
+        <h2 id="amListTitle">@L["Tüm Olanaklar"] <span class="count-chip" id="aCount">@amenities.Count</span></h2>
+        <div class="f-field f-search" style="margin:0">
+            <input type="search" class="input" id="aSearch" placeholder="@L["Olanak ara…"]" autocomplete="off" aria-label="@L["Olanak ara"]">
+        </div>
+    </div>
+
+    <div style="overflow-x:auto">
+        <table class="am-table">
+            <thead>
+                <tr>
+                    <th scope="col">@L["Olanak"]</th>
+                    <th scope="col">@L["Kullanım"]</th>
+                    <th scope="col">@L["Durum"]</th>
+                    <th scope="col">@L["İşlemler"]</th>
+                </tr>
+            </thead>
+            <tbody id="aTbody">
+                @foreach (var a in amenities.OrderByDescending(x => x.HouseCount).ThenBy(x => x.AmenityName))
+                {
+                    <tr class="@(a.IsActive ? "" : "is-inactive")" data-name="@a.AmenityName">
+                        <td>
+                            <div class="am-name">
+                                <span class="am-icon"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round">@Html.Raw(AmenityIcons.Svg(a.Icon))</svg></span>
+                                <div><b>@a.AmenityName</b><small>@a.Icon</small></div>
+                            </div>
+                        </td>
+                        <td>
+                            <div class="am-usage">
+                                <span class="am-bar"><i style="width:@(a.UsagePercent)%"></i></span>
+                                <b>@a.HouseCount @L["konaklama"]<small>@TextFormat.Percent(a.UsagePercent)</small></b>
+                            </div>
+                        </td>
+                        <td><span class="badge @(a.IsActive ? "b-ok" : "b-done")">@(a.IsActive ? L["Aktif"].Value : L["Pasif"].Value)</span></td>
+                        <td>
+                            <div class="actions">
+                                <a class="btn btn-ghost btn-sm" asp-action="UpdateAmenity" asp-route-id="@a.AmenityId">@L["Düzenle"]</a>
+                                <form asp-action="ToggleActive" asp-route-id="@a.AmenityId" method="post">
+                                    <button type="submit" class="btn btn-ghost btn-sm btn-icon" title="@(a.IsActive ? L["Pasife al"].Value : L["Aktif yap"].Value)" aria-label="@(a.IsActive ? L["Pasife al"].Value : L["Aktif yap"].Value)">
+                                        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round"><path d="M12 3.5v8M7.2 6.6a7 7 0 109.6 0" /></svg>
+                                    </button>
+                                </form>
+                                <form asp-action="DeleteAmenity" asp-route-id="@a.AmenityId" method="post" data-confirm="@a.AmenityName">
+                                    <button type="submit" class="btn btn-danger btn-sm btn-icon" @(a.HouseCount > 0 ? "disabled" : null)
+                                            title="@(a.HouseCount > 0 ? L["Konaklamalarda kullanılan olanak silinemez"].Value : L["Sil"].Value)" aria-label="@L["Sil"]">
+                                        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"><path d="M4.5 7h15M9.5 7V4.5h5V7M6.5 7l1 12.5h9l1-12.5" /></svg>
+                                    </button>
+                                </form>
+                            </div>
+                        </td>
+                    </tr>
+                }
+            </tbody>
+        </table>
+    </div>
+
+    <div class="empty" id="aEmpty" @(amenities.Any() ? "hidden" : null)>
+        <h3>@L["Olanak bulunamadı"]</h3>
+        <p>@L["Aramanızı değiştirin ya da yeni bir olanak ekleyin."]</p>
+    </div>
+</section>
+<div class="toast @(errorMessage != null ? "is-error" : "")" id="toast" role="status" aria-live="polite">
+    <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M5 12.5l4.5 4.5L19 7.5" /></svg>
+    <span id="toastText"></span>
+</div>
+
+<script>window.I18N = Object.assign(window.I18N || {}, @Json.Serialize(new[] { "\" olanağı silinsin mi? Bu işlem geri alınamaz." }.ToDictionary(k => k, k => L[k].Value)));</script>
+<script>
+    var _t = window._t || (window._t = k => (window.I18N && window.I18N[k]) || k);
+    (() => {
+        "use strict";
+        const $ = s => document.querySelector(s);
+        const norm = s => (s || "").toLocaleLowerCase("tr").normalize("NFD").replace(/[\u0300-\u036f]/g, "");
+        $("#aSearch").addEventListener("input", () => {
+            const q = norm($("#aSearch").value.trim());
+            let visible = 0;
+            document.querySelectorAll("#aTbody tr").forEach(tr => {
+                const ok = !q || norm(tr.dataset.name).includes(q);
+                tr.hidden = !ok;
+                if (ok) visible++;
+            });
+            $("#aCount").textContent = visible;
+            $("#aEmpty").hidden = visible > 0;
+        });
+        document.querySelectorAll("form[data-confirm]").forEach(f => f.addEventListener("submit", e => {
+            if (!confirm(`"${f.dataset.confirm}${_t("\" olanağı silinsin mi? Bu işlem geri alınamaz.")}`)) e.preventDefault();
+        }));
+        const message = @Json.Serialize(successMessage ?? errorMessage);
+        if (message) {
+            $("#toastText").textContent = message;
+            $("#toast").classList.add("is-visible");
+            setTimeout(() => $("#toast").classList.remove("is-visible"), 4000);
+        }
+    })();
+</script>

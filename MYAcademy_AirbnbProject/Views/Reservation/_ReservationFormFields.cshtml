@@ -1,0 +1,103 @@
+﻿@using System.Globalization
+@using MYAcademy_AirbnbProject.Dtos.AppUserDtos
+@using MYAcademy_AirbnbProject.Dtos.HouseDtos
+@using MYAcademy_AirbnbProject.Dtos.ReservationDtos
+@using MYAcademy_AirbnbProject.Entities
+@model CreateReservationDto
+@{
+    var houses = ViewBag.Houses as List<ResultHouseWithDetailsDto> ?? new List<ResultHouseWithDetailsDto>();
+    var customers = ViewBag.Customers as List<ResultAppUserDto> ?? new List<ResultAppUserDto>();
+    var inv = CultureInfo.InvariantCulture;
+}
+
+<div asp-validation-summary="ModelOnly" class="cc-err"></div>
+
+<div class="cc-row">
+    <div class="cc-field">
+        <label asp-for="HouseId">@L["Konaklama#2"]<span class="req">*</span></label>
+        <select asp-for="HouseId" class="cc-input">
+            <option value="">@L["Konaklama seçin…"]</option>
+            @foreach (var h in houses)
+            {
+                <option value="@h.HouseId"
+                        data-price="@h.PricePerNight.ToString(inv)"
+                        data-capacity="@h.GuestCapacity"
+                        data-district="@h.DistrictName"
+                        data-img="@h.ImageUrl">@h.Title@(h.IsPublished ? "" : L[" (yayında değil)"].Value)</option>
+            }
+        </select>
+        <span asp-validation-for="HouseId" class="cc-err"></span>
+    </div>
+    <div class="cc-field">
+        <label asp-for="AppUserId">@L["Müşteri"]<span class="req">*</span></label>
+        <select asp-for="AppUserId" class="cc-input">
+            <option value="">@L["Müşteri seçin…"]</option>
+            @foreach (var c in customers)
+            {
+                <option value="@c.AppUserId" data-email="@c.Email">@c.FirstName @c.LastName · @(string.IsNullOrEmpty(c.Country) ? "" : L[c.Country].Value)@(c.IsActive ? "" : L[" (pasif)"].Value)</option>
+            }
+        </select>
+        <span asp-validation-for="AppUserId" class="cc-err"></span>
+    </div>
+</div>
+
+<div class="cc-row">
+    <div class="cc-field">
+        <label asp-for="CheckInDate">@L["Giriş tarihi"]<span class="req">*</span></label>
+        <input asp-for="CheckInDate" type="date" class="cc-input" />
+        <span asp-validation-for="CheckInDate" class="cc-err"></span>
+    </div>
+    <div class="cc-field">
+        <label asp-for="CheckOutDate">@L["Çıkış tarihi"]<span class="req">*</span></label>
+        <input asp-for="CheckOutDate" type="date" class="cc-input" />
+        <span asp-validation-for="CheckOutDate" class="cc-err"></span>
+    </div>
+</div>
+
+<div class="cc-row">
+    <div class="cc-field">
+        <label asp-for="GuestCount">@L["Kişi sayısı"]<span class="req">*</span></label>
+        <input asp-for="GuestCount" type="number" min="1" max="50" class="cc-input" />
+        <span class="cc-hint" id="capacityHint"></span>
+        <span asp-validation-for="GuestCount" class="cc-err"></span>
+    </div>
+    <div class="cc-field">
+        <label asp-for="PaymentMethod">@L["Ödeme yöntemi"]<span class="req">*</span></label>
+        <select asp-for="PaymentMethod" class="cc-input">
+            @foreach (var m in PaymentMethods.All)
+            {
+                <option value="@m">@L[m]</option>
+            }
+        </select>
+        <span asp-validation-for="PaymentMethod" class="cc-err"></span>
+    </div>
+</div>
+
+<div class="cc-row">
+    <div class="cc-field">
+        <label asp-for="Status">@L["Rezervasyon durumu"]</label>
+        <select asp-for="Status" class="cc-input">
+            @foreach (var s in ReservationStatuses.All)
+            {
+                <option value="@s">@L[ReservationStatuses.Label(s)]</option>
+            }
+        </select>
+        <span asp-validation-for="Status" class="cc-err"></span>
+    </div>
+    <div class="cc-field">
+        <label asp-for="PaymentStatus">@L["Ödeme durumu"]</label>
+        <select asp-for="PaymentStatus" class="cc-input">
+            @foreach (var p in PaymentStatuses.All)
+            {
+                <option value="@p">@L[PaymentStatuses.Label(p)]</option>
+            }
+        </select>
+        <span asp-validation-for="PaymentStatus" class="cc-err"></span>
+    </div>
+</div>
+
+<div class="cc-field">
+    <label asp-for="Note">@L["Yönetici notu"]</label>
+    <textarea asp-for="Note" class="cc-input" rows="3" maxlength="500" placeholder="@L["Örn. Misafir geç giriş yapacak."]"></textarea>
+    <span asp-validation-for="Note" class="cc-err"></span>
+</div>

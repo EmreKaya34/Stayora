@@ -1,0 +1,127 @@
+﻿@using MYAcademy_AirbnbProject.Dtos.AmenityDtos
+@using MYAcademy_AirbnbProject.Helpers
+@model CreateAmenityDto
+@{
+    ViewData["Title"] = "Yeni Olanak";
+    Layout = "~/Views/AdminLayout/Index.cshtml";
+}
+
+<partial name="_AdminFormStyles" />
+
+<section class="page-head">
+    <div>
+        <h1>@L["Yeni Olanak"]</h1>
+        <p>@L["Konaklamalarda sunulabilecek yeni bir olanak ekleyin."]</p>
+    </div>
+    <div class="page-actions">
+        <a class="cc-cancel" asp-action="AmenityList">@L["← Olanak Listesi"]</a>
+    </div>
+</section>
+
+<div class="cc-grid">
+    <form class="card" id="amenityForm" asp-action="CreateAmenity" method="post" aria-labelledby="amenityFormTitle">
+        <div class="card-head" style="padding-bottom:16px;border-bottom:1px solid var(--line)">
+            <h2 id="amenityFormTitle">@L["Olanak Bilgileri"]</h2>
+            <span class="meta"><span style="color:var(--danger)">*</span> @L["zorunlu alan"]</span>
+        </div>
+
+        <div class="cc-body">
+            <div asp-validation-summary="ModelOnly" class="cc-err"></div>
+
+            <div class="cc-field">
+                <label asp-for="AmenityName">@L["Olanak Adı"]<span class="req">*</span></label>
+                <input asp-for="AmenityName" class="cc-input" placeholder="@L["Örn. Bulaşık Makinesi"]" maxlength="40" autocomplete="off" />
+                <span asp-validation-for="AmenityName" class="cc-err"></span>
+            </div>
+
+            <details class="cc-field" style="border:1px solid var(--line,#E5E7EB);border-radius:10px;padding:12px 14px"@(new[] { Model?.AmenityNameEn, Model?.AmenityNameIt }.Any(x => !string.IsNullOrWhiteSpace(x)) ? " open" : "")>
+                <summary style="cursor:pointer;font-weight:600">@L["Çeviriler (EN / IT)"]</summary>
+                <p class="cc-hint" style="margin:6px 0 0">@L["Boş bırakılan alanlarda Türkçe metin gösterilir."]</p>
+                <div class="cc-field" style="margin:12px 0 0">
+                    <label asp-for="AmenityNameEn">@L["Olanak adı (EN)"]</label>
+                    <input asp-for="AmenityNameEn" class="cc-input" maxlength="40" autocomplete="off" />
+                    <span asp-validation-for="AmenityNameEn" class="cc-err"></span>
+                </div>
+                <div class="cc-field" style="margin:12px 0 0">
+                    <label asp-for="AmenityNameIt">@L["Olanak adı (IT)"]</label>
+                    <input asp-for="AmenityNameIt" class="cc-input" maxlength="40" autocomplete="off" />
+                    <span asp-validation-for="AmenityNameIt" class="cc-err"></span>
+                </div>
+            </details>
+
+            <div class="cc-field">
+                <label>@L["İkon"]<span class="req">*</span></label>
+                <fieldset class="cc-icons">
+                    <legend class="sr-only">@L["İkon seçin"]</legend>
+                    @foreach (var icon in AmenityIcons.All)
+                    {
+                        <div class="cc-icon">
+                            <input type="radio" name="Icon" id="icon-@icon.Key" value="@icon.Key" checked="@(Model?.Icon == icon.Key)" />
+                            <label for="icon-@icon.Key">
+                                <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round">@Html.Raw(icon.Value.Svg)</svg>
+                                @L[icon.Value.Label]
+                            </label>
+                        </div>
+                    }
+                </fieldset>
+                <span asp-validation-for="Icon" class="cc-err"></span>
+            </div>
+
+            <label class="cc-switch" for="IsActive">
+                <span>
+                    <b>@L["Aktif"]</b>
+                    <small>@L["Kapalıysa konaklama formunda ve ziyaretçi filtrelerinde görünmez."]</small>
+                </span>
+                <input asp-for="IsActive" type="checkbox" role="switch" />
+            </label>
+        </div>
+
+        <div class="cc-foot">
+            <div class="cc-foot-actions">
+                <a class="cc-cancel" asp-action="AmenityList">@L["Vazgeç"]</a>
+                <button type="submit" class="btn btn-accent">
+                    <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round"><path d="M12 5v14M5 12h14" /></svg>
+                    @L["Olanağı Oluştur"]
+                </button>
+            </div>
+        </div>
+    </form>
+
+    <aside class="cc-preview" aria-label="@L["Önizleme"]">
+        <div>
+            <div class="cc-pv-label">@L["Önizleme"]</div>
+            <div class="card cc-pv-chip">
+                <span class="am-icon"><svg id="pvIcon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round">@Html.Raw(AmenityIcons.Svg(Model?.Icon))</svg></span>
+                <div>
+                    <b id="pvName">@L["Olanak adı#2"]</b>
+                    <span id="pvStatus"></span>
+                </div>
+            </div>
+        </div>
+    </aside>
+</div>
+
+<script>window.I18N = Object.assign(window.I18N || {}, @Json.Serialize(new[] { "Aktif", "Olanak adı#2", "Pasif" }.ToDictionary(k => k, k => L[k].Value)));</script>
+<script>
+    var _t = window._t || (window._t = k => (window.I18N && window.I18N[k]) || k);
+    (function () {
+        var $ = function (id) { return document.getElementById(id); };
+        var nameIn = $("AmenityName"), activeIn = $("IsActive");
+
+        function syncPreview() {
+            var v = nameIn.value.trim();
+            $("pvName").textContent = v || _t("Olanak adı#2");
+            $("pvName").classList.toggle("is-placeholder", !v);
+            $("pvStatus").innerHTML = activeIn.checked
+                ? '<span class="badge b-ok">' + _t("Aktif") + '</span>'
+                : '<span class="badge b-done">' + _t("Pasif") + '</span>';
+            var checked = document.querySelector('input[name="Icon"]:checked');
+            if (checked) $("pvIcon").innerHTML = checked.nextElementSibling.querySelector("svg").innerHTML;
+        }
+
+        nameIn.addEventListener("input", syncPreview);
+        activeIn.addEventListener("change", syncPreview);
+        document.querySelectorAll('input[name="Icon"]').forEach(function (r) { r.addEventListener("change", syncPreview); });
+        syncPreview();
+    })();
+</script>

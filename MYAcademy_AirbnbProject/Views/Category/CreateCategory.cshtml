@@ -1,0 +1,283 @@
+﻿@using MYAcademy_AirbnbProject.Helpers
+@model MYAcademy_AirbnbProject.Dtos.CategoryDtos.CreateCategoryDto
+
+@{
+    ViewData["Title"] = "Yeni Kategori";
+    Layout = "~/Views/AdminLayout/Index.cshtml";
+
+    // İkon seçenekleri artık Helpers/CategoryIcons.cs içinde (liste ve düzenleme sayfasıyla ortak)
+
+    var selectedIcon = Model?.Icon;
+    var isActive = Model?.IsActive ?? true;   // Yeni kategori varsayılan olarak aktif gelir
+    var isShowcase = Model?.IsShowcase ?? false;
+}
+
+@await Component.InvokeAsync("_CreateCategoryStyleComponentPartial")
+
+<!-- ▼▼▼ Sayfa başlığı ▼▼▼ -->
+<section class="page-head">
+    <div>
+        <h1>@L["Yeni Kategori"]</h1>
+        <p>@L["Konaklamaların gruplanacağı yeni bir kategori oluşturun. Önizleme sağ tarafta anlık güncellenir."]</p>
+    </div>
+    <div class="page-actions">
+        <a class="btn btn-ghost" asp-action="CategoryList">
+            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M15 6l-6 6 6 6" /></svg>
+            @L["Kategori Listesi"]
+        </a>
+    </div>
+</section>
+
+<div class="cc-grid">
+
+    <!-- ▼▼▼ Form ▼▼▼ -->
+    <form class="card" asp-action="CreateCategory" method="post" id="categoryForm" novalidate>
+        <div asp-validation-summary="ModelOnly" style="margin:20px 22px 0"></div>
+
+        <!-- Temel bilgiler -->
+        <div class="cc-section">
+            <div class="cc-section-head">
+                <h2>@L["Temel bilgiler"]</h2>
+                <p>@L["Kategori adı misafirlerin gördüğü kategori çubuğunda kullanılır."]</p>
+            </div>
+
+            <div class="cc-field">
+                <label asp-for="CategoryName">@L["Kategori adı"]<span class="req">*</span></label>
+                <input asp-for="CategoryName" class="input" placeholder="@L["Örn. Sahil Kenarı"]" maxlength="50" required autocomplete="off" />
+                <div class="cc-hint-row">
+                    <span asp-validation-for="CategoryName"></span>
+                    <span class="cc-counter" data-counter-for="CategoryName" data-max="50">0/50</span>
+                </div>
+            </div>
+
+            <div class="cc-field">
+                <label asp-for="Description">@L["Açıklama"]</label>
+                <textarea asp-for="Description" placeholder="@L["Örn. Denize yürüme mesafesinde, manzaralı konaklamalar."]" maxlength="250"></textarea>
+                <div class="cc-hint-row">
+                    <span asp-validation-for="Description"></span>
+                    <span class="cc-counter" data-counter-for="Description" data-max="250">0/250</span>
+                </div>
+            </div>
+
+            <details class="cc-field" style="border:1px solid var(--line,#E5E7EB);border-radius:10px;padding:12px 14px"@(new[] { Model?.CategoryNameEn, Model?.CategoryNameIt, Model?.DescriptionEn, Model?.DescriptionIt }.Any(x => !string.IsNullOrWhiteSpace(x)) ? " open" : "")>
+                <summary style="cursor:pointer;font-weight:600">@L["Çeviriler (EN / IT)"]</summary>
+                <p class="cc-hint" style="margin:6px 0 0">@L["Boş bırakılan alanlarda Türkçe metin gösterilir."]</p>
+                <div class="cc-field" style="margin:12px 0 0">
+                    <label asp-for="CategoryNameEn">@L["Kategori adı (EN)"]</label>
+                    <input asp-for="CategoryNameEn" class="cc-input" maxlength="50" autocomplete="off" />
+                    <span asp-validation-for="CategoryNameEn" class="cc-err"></span>
+                </div>
+                <div class="cc-field" style="margin:12px 0 0">
+                    <label asp-for="CategoryNameIt">@L["Kategori adı (IT)"]</label>
+                    <input asp-for="CategoryNameIt" class="cc-input" maxlength="50" autocomplete="off" />
+                    <span asp-validation-for="CategoryNameIt" class="cc-err"></span>
+                </div>
+                <div class="cc-field" style="margin:12px 0 0">
+                    <label asp-for="DescriptionEn">@L["Açıklama (EN)"]</label>
+                    <textarea asp-for="DescriptionEn" class="cc-input" rows="3" maxlength="250"></textarea>
+                    <span asp-validation-for="DescriptionEn" class="cc-err"></span>
+                </div>
+                <div class="cc-field" style="margin:12px 0 0">
+                    <label asp-for="DescriptionIt">@L["Açıklama (IT)"]</label>
+                    <textarea asp-for="DescriptionIt" class="cc-input" rows="3" maxlength="250"></textarea>
+                    <span asp-validation-for="DescriptionIt" class="cc-err"></span>
+                </div>
+            </details>
+        </div>
+
+        <!-- İkon -->
+        <div class="cc-section">
+            <div class="cc-section-head">
+                <h2>@L["İkon"]<span style="color:var(--danger);margin-left:2px">*</span></h2>
+                <p>@L["Kategoriyi temsil eden ikonu seçin."]</p>
+            </div>
+            <fieldset class="cc-icons">
+                <legend class="sr-only">@L["Kategori ikonu"]</legend>
+                @foreach (var icon in CategoryIcons.All)
+                {
+                    <div class="cc-icon">
+                        <input type="radio" name="Icon" id="icon-@icon.Key" value="@icon.Key" checked="@(selectedIcon == icon.Key)" required />
+                        <label for="icon-@icon.Key" data-label="@icon.Value.Label">
+                            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round">@Html.Raw(icon.Value.Svg)</svg>
+                            @L[icon.Value.Label]
+                        </label>
+                    </div>
+                }
+            </fieldset>
+            <span asp-validation-for="Icon" style="display:block;margin-top:8px"></span>
+        </div>
+
+        <!-- Durum -->
+        <div class="cc-section">
+            <div class="cc-section-head">
+                <h2>@L["Yayın durumu"]</h2>
+            </div>
+            <label class="cc-switch" for="IsActive">
+                <span>
+                    <b id="activeTitle">@(isActive ? L["Aktif"].Value : L["Pasif"].Value)</b>
+                    <small id="activeHint">@(isActive ? L["Kategori misafirlere hemen gösterilir."].Value : L["Kategori kaydedilir ancak misafirlere gösterilmez."].Value)</small>
+                </span>
+                <span class="cc-toggle">
+                    <input type="checkbox" id="IsActive" name="IsActive" value="true" checked="@isActive" />
+                    <span aria-hidden="true"></span>
+                </span>
+            </label>
+            <!-- Checkbox işaretli değilse "false" gönderilir -->
+            <input type="hidden" name="IsActive" value="false" />
+
+            <label class="cc-switch" for="IsShowcase" style="margin-top:12px">
+                <span>
+                    <b>@L["Vitrinde göster"]</b>
+                    <small>@L["Ziyaretçi ana sayfasındaki kategori alanında öne çıkarılır."]</small>
+                </span>
+                <span class="cc-toggle">
+                    <input type="checkbox" id="IsShowcase" name="IsShowcase" value="true" checked="@isShowcase" />
+                    <span aria-hidden="true"></span>
+                </span>
+            </label>
+            <input type="hidden" name="IsShowcase" value="false" />
+        </div>
+
+        <div class="cc-actions">
+            <a class="btn btn-ghost" asp-action="CategoryList">@L["Vazgeç"]</a>
+            <button type="submit" class="btn btn-accent" id="saveBtn">
+                <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M5 12.5l4.5 4.5L19 7.5" /></svg>
+                @L["Kategoriyi Kaydet"]
+            </button>
+        </div>
+    </form>
+
+    <!-- ▼▼▼ Önizleme ▼▼▼ -->
+    <aside class="cc-side" aria-label="@L["Önizleme"]">
+        <section class="card">
+            <div class="card-head"><h2>@L["Önizleme"]</h2><span class="meta">@L["Misafir görünümü"]</span></div>
+            <div class="cc-preview">
+                <!-- Kategori çubuğu görünümü -->
+                <div class="cc-chips" aria-hidden="true">
+                    <span class="cc-chip">
+                        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M3.5 11L12 4l8.5 7M5.5 9.5V20h13V9.5M10 20v-5h4v5" /></svg>
+                        @L["Tümü"]
+                    </span>
+                    <span class="cc-chip is-active">
+                        <span class="pv-icon-slot"></span>
+                        <b class="pv-name"></b>
+                    </span>
+                    <span class="cc-chip">
+                        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M2.5 19.5L9 8l4 7 2.5-4 6 8.5z" /></svg>
+                        @L["Dağ"]
+                    </span>
+                </div>
+
+                <!-- Kart görünümü -->
+                <div class="cc-pv-card">
+                    <span class="cc-pv-icon pv-icon-slot"></span>
+                    <div class="cc-pv-body">
+                        <h3 class="pv-name"></h3>
+                        <p id="pvDesc"></p>
+                        <span class="badge" id="pvStatus"></span>
+                    </div>
+                </div>
+            </div>
+        </section>
+
+        <section class="card cc-tips">
+            <h2>@L["İpuçları"]</h2>
+            <ul>
+                <li>@L["Kısa ve akılda kalıcı bir ad seçin (1–3 kelime)."]</li>
+                <li>@L["Açıklama, kategorinin hangi konaklamaları kapsadığını anlatmalı."]</li>
+                <li>@L["Pasif kategoriler listede kalır, misafirlere gösterilmez."]</li>
+            </ul>
+        </section>
+    </aside>
+</div>
+
+<script>window.I18N = Object.assign(window.I18N || {}, @Json.Serialize(new[] { "Aktif", "Açıklama eklenmedi", "Kategori adı", "Kategori adı zorunludur.", "Kategori kaydedilir ancak misafirlere gösterilmez.", "Kategori misafirlere hemen gösterilir.", "Lütfen bir ikon seçin.", "Pasif" }.ToDictionary(k => k, k => L[k].Value)));</script>
+<script>
+    var _t = window._t || (window._t = k => (window.I18N && window.I18N[k]) || k);
+    (function () {
+        "use strict";
+        var form = document.getElementById("categoryForm");
+        if (!form) return;
+
+        var nameInput = form.querySelector('[name="CategoryName"]');
+        var descInput = form.querySelector('[name="Description"]');
+        var activeInput = document.getElementById("IsActive");
+        var EMPTY_ICON = '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-dasharray="2 3"><circle cx="12" cy="12" r="8"/></svg>';
+
+        function setText(el, value, placeholder) {
+            el.textContent = value || placeholder;
+            el.classList.toggle("cc-placeholder", !value);
+        }
+
+        function updateCounters() {
+            document.querySelectorAll("[data-counter-for]").forEach(function (c) {
+                var input = form.querySelector('[name="' + c.getAttribute("data-counter-for") + '"]');
+                var max = Number(c.getAttribute("data-max"));
+                var len = input.value.length;
+                c.textContent = len + "/" + max;
+                c.classList.toggle("is-near", len >= max * 0.9);
+            });
+        }
+
+        function updatePreview() {
+            var name = nameInput.value.trim();
+            var desc = descInput.value.trim();
+            document.querySelectorAll(".pv-name").forEach(function (el) { setText(el, name, _t("Kategori adı")); });
+            setText(document.getElementById("pvDesc"), desc, _t("Açıklama eklenmedi"));
+
+            var checked = form.querySelector('input[name="Icon"]:checked');
+            var svg = checked ? form.querySelector('label[for="' + checked.id + '"] svg').outerHTML : EMPTY_ICON;
+            document.querySelectorAll(".pv-icon-slot").forEach(function (el) { el.innerHTML = svg; });
+
+            var on = activeInput.checked;
+            var badge = document.getElementById("pvStatus");
+            badge.className = "badge " + (on ? "b-ok" : "b-done");
+            badge.textContent = on ? _t("Aktif") : _t("Pasif");
+            document.getElementById("activeTitle").textContent = on ? _t("Aktif") : _t("Pasif");
+            document.getElementById("activeHint").textContent = on
+                ? _t("Kategori misafirlere hemen gösterilir.")
+                : _t("Kategori kaydedilir ancak misafirlere gösterilmez.");
+
+            updateCounters();
+        }
+
+        form.addEventListener("input", updatePreview);
+        form.addEventListener("change", updatePreview);
+
+        // Basit istemci doğrulaması (DTO'da [Required] yoksa da boş gönderimi engeller)
+        form.addEventListener("submit", function (e) {
+            var errors = [];
+            if (!nameInput.value.trim()) errors.push({ el: nameInput, msg: _t("Kategori adı zorunludur.") });
+            if (!form.querySelector('input[name="Icon"]:checked')) errors.push({ el: form.querySelector('input[name="Icon"]'), msg: _t("Lütfen bir ikon seçin.") });
+
+            form.querySelectorAll(".cc-client-error").forEach(function (x) { x.remove(); });
+            nameInput.classList.remove("input-validation-error");
+
+            if (errors.length) {
+                e.preventDefault();
+                errors.forEach(function (err) {
+                    var msg = document.createElement("span");
+                    msg.className = "field-validation-error cc-client-error";
+                    msg.textContent = err.msg;
+                    if (err.el === nameInput) {
+                        nameInput.classList.add("input-validation-error");
+                        nameInput.closest(".cc-field").querySelector(".cc-hint-row").prepend(msg);
+                    } else {
+                        msg.style.display = "block"; msg.style.marginTop = "8px";
+                        form.querySelector(".cc-icons").after(msg);
+                    }
+                });
+                errors[0].el.focus();
+                return;
+            }
+            // Çift gönderimi engelle
+            var btn = document.getElementById("saveBtn");
+            btn.disabled = true;
+            btn.lastChild.textContent = " Kaydediliyor…";
+        });
+
+        updatePreview();
+    })();
+</script>
+
+

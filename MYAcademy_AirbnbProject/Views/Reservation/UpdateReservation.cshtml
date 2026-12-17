@@ -1,0 +1,74 @@
+﻿@using System.Globalization
+@using MYAcademy_AirbnbProject.Dtos.ReservationDtos
+@model UpdateReservationDto
+@{
+    ViewData["Title"] = "Rezervasyonu Düzenle";
+    Layout = "~/Views/AdminLayout/Index.cshtml";
+    var code = "#" + (Model.ReservationId?.Length > 6 ? Model.ReservationId[^6..] : Model.ReservationId)?.ToUpperInvariant();
+    var created = Model.CreatedDate.TimeOfDay == TimeSpan.Zero ? Model.CreatedDate : Model.CreatedDate.ToLocalTime();
+}
+
+<partial name="_AdminFormStyles" />
+
+<section class="page-head">
+    <div>
+        <h1>@L["Rezervasyonu Düzenle"] <span style="color:var(--muted);font-weight:600">@code</span></h1>
+        <p>@created.ToString("d MMMM yyyy", CultureInfo.CurrentCulture) @L["tarihinde oluşturuldu. Aynı konaklamada kaldıkça rezervasyon anındaki gecelik fiyat korunur."]</p>
+    </div>
+    <div class="page-actions">
+        <a class="cc-cancel" asp-action="ReservationList">@L["← Rezervasyon Listesi"]</a>
+    </div>
+</section>
+
+<div class="cc-grid">
+    <form class="card" id="reservationForm" asp-action="UpdateReservation" method="post" aria-labelledby="reservationFormTitle"
+          data-reservation-id="@Model.ReservationId"
+          data-original-house="@Model.HouseId"
+          data-stored-price="@Model.PricePerNight.ToString(CultureInfo.InvariantCulture)">
+        <input type="hidden" asp-for="ReservationId" />
+        <input type="hidden" asp-for="PricePerNight" />
+        <input type="hidden" asp-for="CreatedDate" />
+
+        <div class="card-head" style="padding-bottom:16px;border-bottom:1px solid var(--line)">
+            <h2 id="reservationFormTitle">@L["Rezervasyon Bilgileri"]</h2>
+            <span class="meta"><span style="color:var(--danger)">*</span> @L["zorunlu alan"]</span>
+        </div>
+
+        <div class="cc-body">
+            <partial name="_ReservationFormFields" model="Model" />
+        </div>
+
+        <div class="cc-foot">
+            <div class="cc-foot-actions">
+                <a class="cc-cancel" asp-action="ReservationList">@L["Vazgeç"]</a>
+                <button type="submit" class="btn btn-accent">
+                    <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M5 12.5l4.5 4.5L19 7.5" /></svg>
+                    @L["Değişiklikleri Kaydet"]
+                </button>
+            </div>
+        </div>
+    </form>
+
+    <aside class="cc-preview" aria-label="@L["Rezervasyon özeti"]">
+        <partial name="_ReservationSummary" />
+
+        <div class="cc-danger">
+            <b>@L["Rezervasyonu sil#2"]</b>
+            <p>@L["Kayıt kalıcı olarak silinir ve raporlarda görünmez. Misafir vazgeçtiyse silmek yerine durumu \"İptal\" yapın."]</p>
+            <form asp-action="DeleteReservation" asp-route-id="@Model.ReservationId" method="post" id="deleteForm">
+                <button type="submit" class="cc-del">
+                    <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M4.5 7h15M9.5 7V4.5h5V7M6.5 7l1 13h9l1-13M10 11v5.5M14 11v5.5" /></svg>
+                    @L["Rezervasyonu Sil"]
+                </button>
+            </form>
+        </div>
+    </aside>
+</div>
+
+<script>window.I18N = Object.assign(window.I18N || {}, @Json.Serialize(new[] { "{0} numaralı rezervasyon silinecek. Bu işlem geri alınamaz. Devam edilsin mi?" }.ToDictionary(k => k, k => L[k].Value)));</script>
+<script>
+    var _t = window._t || (window._t = k => (window.I18N && window.I18N[k]) || k);
+    document.getElementById("deleteForm").addEventListener("submit", function (e) {
+        if (!confirm(_t("{0} numaralı rezervasyon silinecek. Bu işlem geri alınamaz. Devam edilsin mi?").replace("{0}", "@code"))) e.preventDefault();
+    });
+</script>

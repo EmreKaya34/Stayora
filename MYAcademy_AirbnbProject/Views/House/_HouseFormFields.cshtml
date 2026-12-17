@@ -1,0 +1,200 @@
+﻿@using System.Globalization
+@using MYAcademy_AirbnbProject.Dtos.AmenityDtos
+@using MYAcademy_AirbnbProject.Dtos.CategoryDtos
+@using MYAcademy_AirbnbProject.Dtos.DistrictDtos
+@using MYAcademy_AirbnbProject.Dtos.HouseDtos
+@using MYAcademy_AirbnbProject.Helpers
+@model IHouseFormDto
+@{
+    var categories = ViewBag.Categories as List<ResultCategoryDto> ?? new List<ResultCategoryDto>();
+    var districts = ViewBag.Districts as List<ResultDistrictDto> ?? new List<ResultDistrictDto>();
+    var amenities = ViewBag.Amenities as List<ResultAmenityDto> ?? new List<ResultAmenityDto>();
+    var selectedAmenities = Model.AmenityIds ?? new List<string>();
+    var visibleAmenities = amenities.Where(a => a.IsActive || selectedAmenities.Contains(a.AmenityId)).ToList();
+    var sample = 45.4642.ToString(CultureInfo.CurrentCulture);
+}
+
+<style>
+    .hf-section { display: grid; gap: 16px; padding-top: 18px; border-top: 1px solid var(--line-soft) }
+    .hf-section.is-first { padding-top: 0; border-top: 0 }
+    .hf-section > h3 { margin: 0; font-size: 14.5px; font-weight: 700 }
+    .hf-row3 { display: grid; grid-template-columns: repeat(3,1fr); gap: 16px }
+    .hf-row5 { display: grid; grid-template-columns: repeat(5,1fr); gap: 12px }
+    select.cc-input { appearance: auto }
+    .cc-icons.is-amenities { grid-template-columns: repeat(auto-fill,minmax(120px,1fr)) }
+    .cc-icon input[type=checkbox] + label { min-height: 74px }
+    @@media (max-width:900px) {
+        .hf-row3, .hf-row5 { grid-template-columns: 1fr 1fr }
+    }
+</style>
+<div class="hf-section is-first">
+    <h3>@L["Temel bilgiler"]</h3>
+
+    <div class="cc-field">
+        <label asp-for="Title">@L["Başlık"]<span class="req">*</span></label>
+        <input asp-for="Title" class="cc-input" placeholder="@L["Örn. Brera Çatı Katı Penthouse"]" maxlength="80" autocomplete="off" />
+        <span asp-validation-for="Title" class="cc-err"></span>
+    </div>
+
+    <div class="cc-field">
+        <label asp-for="Description">@L["Açıklama"]</label>
+        <textarea asp-for="Description" class="cc-input" rows="5" maxlength="2000" placeholder="@L["Konaklamanın öne çıkan özellikleri, çevresi ve kimler için uygun olduğu…"]"></textarea>
+        <div class="cc-hint"><span>@L["Detay sayfasında gösterilir."]</span><span><span id="descCount">0</span>/2000</span></div>
+        <span asp-validation-for="Description" class="cc-err"></span>
+    </div>
+
+    <details class="cc-field" style="border:1px solid var(--line,#E5E7EB);border-radius:10px;padding:12px 14px"@(new[] { Model?.TitleEn, Model?.TitleIt, Model?.DescriptionEn, Model?.DescriptionIt }.Any(x => !string.IsNullOrWhiteSpace(x)) ? " open" : "")>
+        <summary style="cursor:pointer;font-weight:600">@L["Çeviriler (EN / IT)"]</summary>
+        <p class="cc-hint" style="margin:6px 0 0">@L["Boş bırakılan alanlarda Türkçe metin gösterilir."]</p>
+        <div class="cc-field" style="margin:12px 0 0">
+            <label asp-for="TitleEn">@L["Başlık (EN)"]</label>
+            <input asp-for="TitleEn" class="cc-input" maxlength="80" autocomplete="off" />
+            <span asp-validation-for="TitleEn" class="cc-err"></span>
+        </div>
+        <div class="cc-field" style="margin:12px 0 0">
+            <label asp-for="TitleIt">@L["Başlık (IT)"]</label>
+            <input asp-for="TitleIt" class="cc-input" maxlength="80" autocomplete="off" />
+            <span asp-validation-for="TitleIt" class="cc-err"></span>
+        </div>
+        <div class="cc-field" style="margin:12px 0 0">
+            <label asp-for="DescriptionEn">@L["Açıklama (EN)"]</label>
+            <textarea asp-for="DescriptionEn" class="cc-input" rows="3" maxlength="2000"></textarea>
+            <span asp-validation-for="DescriptionEn" class="cc-err"></span>
+        </div>
+        <div class="cc-field" style="margin:12px 0 0">
+            <label asp-for="DescriptionIt">@L["Açıklama (IT)"]</label>
+            <textarea asp-for="DescriptionIt" class="cc-input" rows="3" maxlength="2000"></textarea>
+            <span asp-validation-for="DescriptionIt" class="cc-err"></span>
+        </div>
+    </details>
+
+    <div class="cc-row">
+        <div class="cc-field">
+            <label asp-for="CategoryId">@L["Kategori"]<span class="req">*</span></label>
+            <select asp-for="CategoryId" class="cc-input">
+                <option value="">@L["Kategori seçin…"]</option>
+                @foreach (var c in categories)
+                {
+                    <option value="@c.CategoryId">@c.CategoryName@(c.IsActive ? "" : L[" (pasif)"].Value)</option>
+                }
+            </select>
+            <span asp-validation-for="CategoryId" class="cc-err"></span>
+        </div>
+        <div class="cc-field">
+            <label asp-for="DistrictId">@L["Bölge"]<span class="req">*</span></label>
+            <select asp-for="DistrictId" class="cc-input">
+                <option value="">@L["Bölge seçin…"]</option>
+                @foreach (var d in districts)
+                {
+                    <option value="@d.DistrictId">@d.DistrictName@(d.IsActive ? "" : L[" (pasif)"].Value)</option>
+                }
+            </select>
+            <span asp-validation-for="DistrictId" class="cc-err"></span>
+        </div>
+    </div>
+</div>
+<div class="hf-section">
+    <h3>@L["Konum"]</h3>
+    <div class="cc-field">
+        <label asp-for="Address">@L["Adres"]<span class="req">*</span></label>
+        <input asp-for="Address" class="cc-input" placeholder="@L["Örn. Via Pontaccio 6, 20100 Milano"]" maxlength="150" autocomplete="off" />
+        <span asp-validation-for="Address" class="cc-err"></span>
+    </div>
+    <div class="cc-row">
+        <div class="cc-field">
+            <label asp-for="Latitude">@L["Enlem"]</label>
+            <input asp-for="Latitude" type="text" inputmode="decimal" class="cc-input" placeholder="@sample" autocomplete="off" />
+            <span asp-validation-for="Latitude" class="cc-err"></span>
+        </div>
+        <div class="cc-field">
+            <label asp-for="Longitude">@L["Boylam"]</label>
+            <input asp-for="Longitude" type="text" inputmode="decimal" class="cc-input" placeholder="@(9.19.ToString(CultureInfo.CurrentCulture))" autocomplete="off" />
+            <span asp-validation-for="Longitude" class="cc-err"></span>
+        </div>
+    </div>
+    <div class="cc-hint" style="margin-top:-8px"><span>@L["Haritada kullanılır. Ondalık ayırıcı:"] <b>@sample</b> @L["biçiminde yazın."]</span></div>
+</div>
+<div class="hf-section">
+    <h3>@L["Fiyat ve kapasite"]</h3>
+    <div class="hf-row3">
+        <div class="cc-field">
+            <label asp-for="PricePerNight">@L["Gecelik fiyat (€)"]<span class="req">*</span></label>
+            <input asp-for="PricePerNight" type="text" inputmode="decimal" class="cc-input" autocomplete="off" />
+            <span asp-validation-for="PricePerNight" class="cc-err"></span>
+        </div>
+        <div class="cc-field">
+            <label asp-for="GuestCapacity">@L["Misafir kapasitesi"]<span class="req">*</span></label>
+            <input asp-for="GuestCapacity" class="cc-input" min="1" max="20" />
+            <span asp-validation-for="GuestCapacity" class="cc-err"></span>
+        </div>
+        <div class="cc-field">
+            <label asp-for="SquareMeters">@L["Alan (m²)"]</label>
+            <input asp-for="SquareMeters" class="cc-input" min="10" max="2000" />
+            <span asp-validation-for="SquareMeters" class="cc-err"></span>
+        </div>
+    </div>
+    <div class="hf-row3">
+        <div class="cc-field">
+            <label asp-for="BedroomCount">@L["Yatak odası"]</label>
+            <input asp-for="BedroomCount" class="cc-input" min="0" max="20" />
+            <span asp-validation-for="BedroomCount" class="cc-err"></span>
+        </div>
+        <div class="cc-field">
+            <label asp-for="BedCount">@L["Yatak#2"]</label>
+            <input asp-for="BedCount" class="cc-input" min="1" max="30" />
+            <span asp-validation-for="BedCount" class="cc-err"></span>
+        </div>
+        <div class="cc-field">
+            <label asp-for="BathroomCount">@L["Banyo#2"]</label>
+            <input asp-for="BathroomCount" class="cc-input" min="1" max="20" />
+            <span asp-validation-for="BathroomCount" class="cc-err"></span>
+        </div>
+    </div>
+    <div class="cc-hint" style="margin-top:-8px"><span>@L["Rezervasyonlar oluşturulduğu andaki fiyatı saklar; fiyatı değiştirmek geçmiş rezervasyonları etkilemez."]</span></div>
+</div>
+<div class="hf-section">
+    <h3>@L["Olanaklar"] <span style="font-weight:500;color:var(--muted);font-size:13px">(<span id="amenityCount">@selectedAmenities.Count</span> @L["seçili)"]</span></h3>
+    <fieldset class="cc-icons is-amenities">
+        <legend class="sr-only">@L["Olanaklar"]</legend>
+        @foreach (var a in visibleAmenities)
+        {
+            <div class="cc-icon">
+                <input type="checkbox" name="AmenityIds" id="am-@a.AmenityId" value="@a.AmenityId" checked="@(selectedAmenities.Contains(a.AmenityId))" />
+                <label for="am-@a.AmenityId">
+                    <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round">@Html.Raw(AmenityIcons.Svg(a.Icon))</svg>
+                    @a.AmenityName@(a.IsActive ? "" : L[" (pasif)"].Value)
+                </label>
+            </div>
+        }
+    </fieldset>
+</div>
+<div class="hf-section">
+    <h3>@L["Görseller"]</h3>
+    <div class="cc-field">
+        <label asp-for="ImageUrl">@L["Kapak görseli URL#2"]</label>
+        <input asp-for="ImageUrl" type="url" class="cc-input" placeholder="@L["Boş bırakılırsa galerideki ilk görsel kapak olur"]" autocomplete="off" />
+        <span asp-validation-for="ImageUrl" class="cc-err"></span>
+    </div>
+    <div class="cc-field">
+        <label for="Images">@L["Galeri görselleri"]</label>
+        <textarea name="Images" id="Images" class="cc-input" rows="5" placeholder="@L["Her satıra bir görsel adresi (https://…) yazın"]">@string.Join("\n", Model.Images ?? new List<string>())</textarea>
+        <div class="cc-hint"><span>@L["Her satıra bir URL. Geçersiz adresler ve tekrarlar kaydederken atılır; en fazla 12 görsel."]</span><span><span id="imageCount">0</span> @L["görsel"]</span></div>
+    </div>
+</div>
+<div class="hf-section">
+    <h3>@L["Yayın"]</h3>
+    <label class="cc-switch" for="IsPublished">
+        <span>
+            <b>@L["Yayında"]</b>
+            <small>@L["Kapalıysa konaklama ziyaretçi sitesinde listelenmez, rezervasyon alınamaz."]</small>
+        </span>
+        <input asp-for="IsPublished" type="checkbox" role="switch" />
+    </label>
+    <label class="cc-switch" for="IsFeatured">
+        <span>
+            <b>@L["Öne çıkan#2"]</b>
+            <small>@L["Ana sayfadaki \"Öne çıkan konaklamalar\" alanında gösterilir."]</small>
+        </span>
+        <input asp-for="IsFeatured" type="checkbox" role="switch" />
+    </label>
+</div>

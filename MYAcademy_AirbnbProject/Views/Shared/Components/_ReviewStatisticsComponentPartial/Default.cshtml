@@ -1,0 +1,42 @@
+﻿<section class="rl-stats" aria-label="@L["Değerlendirme özeti"]">
+    <article class="rl-stat">
+        <div class="rl-stat-top">
+            <span class="rl-stat-icon ic-star"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linejoin="round"><path d="M12 3.5l2.6 5.3 5.9.9-4.3 4.1 1 5.8L12 16.9l-5.2 2.7 1-5.8-4.3-4.1 5.9-.9L12 3.5z" /></svg></span>
+            <span class="rl-stat-label">@L["Ortalama Puan"]</span>
+        </div>
+        <div class="rl-stat-value">@ViewBag.AverageRating<small>/ 5</small></div>
+        <p class="rl-stat-note"><b>@ViewBag.PublishedReviewCount</b> @L["yayındaki yorumdan"]</p>
+    </article>
+    <article class="rl-stat">
+        <div class="rl-stat-top">
+            <span class="rl-stat-icon ic-total"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"><path d="M4.5 5.5h15a1 1 0 011 1v9a1 1 0 01-1 1H10l-4.5 3.5v-3.5h-1a1 1 0 01-1-1v-9a1 1 0 011-1z" /><path d="M8 9.5h8M8 12.5h5" /></svg></span>
+            <span class="rl-stat-label">@L["Toplam Değerlendirme"]</span>
+        </div>
+        <div class="rl-stat-value">@ViewBag.TotalReviewCount</div>
+        <p class="rl-stat-note">@L["Tüm zamanlardaki yorumlar"]</p>
+    </article>
+    <article class="rl-stat">
+        <div class="rl-stat-top">
+            <span class="rl-stat-icon ic-wait"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="8.5" /><path d="M12 7.5V12l3 2" /></svg></span>
+            <span class="rl-stat-label">@L["Son 30 Günlük Yorum"]</span>
+        </div>
+        <div class="rl-stat-value">@ViewBag.Last30DaysReview</div>
+        <p class="rl-stat-note">@L["Son 30 günde eklenen yorumlar"]</p>
+    </article>
+    <article class="rl-stat">
+        <div class="rl-stat-top">
+            <span class="rl-stat-icon ic-hide"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"><path d="M3 3l18 18M10.6 5.6A9.6 9.6 0 0112 5.5c6 0 9.5 6.5 9.5 6.5a17 17 0 01-2.6 3.4M6.5 7.5C3.9 9.3 2.5 12 2.5 12S6 18.5 12 18.5c1.7 0 3.2-.5 4.5-1.2" /></svg></span>
+            <span class="rl-stat-label">@L["Gizlenen"]</span>
+        </div>
+        <div class="rl-stat-value">@ViewBag.HiddenCount</div>
+        <p class="rl-stat-note"><b>@ViewBag.PendingCount</b> @L["yorum onay bekliyor"]</p>
+    </article>
+    <article class="rl-stat">
+        <div class="rl-stat-top">
+            <span class="rl-stat-icon ic-ok"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="8.5" /><path d="M8.5 12.2l2.4 2.4 4.6-4.9" /></svg></span>
+            <span class="rl-stat-label">@L["Olumlu Oran"]</span>
+        </div>
+        <div class="rl-stat-value">@TextFormat.Percent((double)ViewBag.PositiveRate)</div>
+        <p class="rl-stat-note"><b>@ViewBag.PositiveCount</b> @L["yorum 4 ve üzeri puanlı (yayındakiler)"]</p>
+    </article>
+</section>

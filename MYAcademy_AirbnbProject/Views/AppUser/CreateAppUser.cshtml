@@ -1,0 +1,186 @@
+﻿@using MYAcademy_AirbnbProject.Dtos.AppUserDtos
+@model CreateAppUserDto
+@{
+    ViewData["Title"] = "Yeni Müşteri";
+    Layout = "~/Views/AdminLayout/Index.cshtml";
+}
+
+<partial name="_AdminFormStyles" />
+<style>
+    .cu-card {
+        display: flex;
+        align-items: center;
+        gap: 14px;
+        padding: 18px
+    }
+
+    .cu-avatar {
+        width: 56px;
+        height: 56px;
+        border-radius: 50%;
+        flex: none;
+        display: grid;
+        place-items: center;
+        background: var(--accent-soft) center/cover no-repeat;
+        color: var(--accent-dark);
+        font-family: var(--font-head);
+        font-weight: 800;
+        font-size: 18px
+    }
+
+    .cu-card b {
+        display: block;
+        font-size: 16px
+    }
+
+    .cu-card small {
+        display: block;
+        font-size: 13px;
+        color: var(--muted);
+        overflow: hidden;
+        text-overflow: ellipsis;
+        white-space: nowrap
+    }
+
+    .cu-card .badge {
+        margin-top: 6px
+    }
+</style>
+
+<section class="page-head">
+    <div>
+        <h1>@L["Yeni Müşteri"]</h1>
+        <p>@L["Müşteri kaydı ekleyin. Müşteriler giriş yapmaz; kayıtlar yalnızca admin panelinden yönetilir."]</p>
+    </div>
+    <div class="page-actions">
+        <a class="cc-cancel" asp-action="AppUserList">@L["← Müşteri Listesi"]</a>
+    </div>
+</section>
+
+<div class="cc-grid">
+    <form class="card" id="customerForm" asp-action="CreateAppUser" method="post" aria-labelledby="customerFormTitle">
+        <div class="card-head" style="padding-bottom:16px;border-bottom:1px solid var(--line)">
+            <h2 id="customerFormTitle">@L["Müşteri Bilgileri"]</h2>
+            <span class="meta"><span style="color:var(--danger)">*</span> @L["zorunlu alan"]</span>
+        </div>
+
+        <div class="cc-body">
+            <div asp-validation-summary="ModelOnly" class="cc-err"></div>
+
+            <div class="cc-row">
+                <div class="cc-field">
+                    <label asp-for="FirstName">Ad<span class="req">*</span></label>
+                    <input asp-for="FirstName" class="cc-input" placeholder="@L["Örn. Giulia"]" maxlength="40" autocomplete="off" />
+                    <span asp-validation-for="FirstName" class="cc-err"></span>
+                </div>
+                <div class="cc-field">
+                    <label asp-for="LastName">@L["Soyad"]<span class="req">*</span></label>
+                    <input asp-for="LastName" class="cc-input" placeholder="@L["Örn. Bianchi"]" maxlength="40" autocomplete="off" />
+                    <span asp-validation-for="LastName" class="cc-err"></span>
+                </div>
+            </div>
+
+            <div class="cc-row">
+                <div class="cc-field">
+                    <label asp-for="Email">@L["E-posta"]<span class="req">*</span></label>
+                    <input asp-for="Email" type="email" class="cc-input" placeholder="ornek@mail.com" maxlength="100" autocomplete="off" />
+                    <span asp-validation-for="Email" class="cc-err"></span>
+                </div>
+                <div class="cc-field">
+                    <label asp-for="PhoneNumber">@L["Telefon"]</label>
+                    <input asp-for="PhoneNumber" type="tel" class="cc-input" placeholder="+39 347 218 5530" maxlength="30" autocomplete="off" />
+                    <span asp-validation-for="PhoneNumber" class="cc-err"></span>
+                </div>
+            </div>
+
+            <div class="cc-field">
+                <label asp-for="Country">@L["Ülke"]<span class="req">*</span></label>
+                <input asp-for="Country" class="cc-input" list="countryOptions" placeholder="@L["Örn. İtalya"]" maxlength="60" autocomplete="off" />
+                <datalist id="countryOptions">
+                    <option value="Türkiye"></option>
+                    <option value="İtalya"></option>
+                    <option value="Almanya"></option>
+                    <option value="Fransa"></option>
+                    <option value="İngiltere"></option>
+                    <option value="İspanya"></option>
+                    <option value="Hollanda"></option>
+                    <option value="İsviçre"></option>
+                    <option value="ABD"></option>
+                    <option value="Japonya"></option>
+                </datalist>
+                <span asp-validation-for="Country" class="cc-err"></span>
+            </div>
+
+            <div class="cc-field">
+                <label asp-for="ProfileImageUrl">@L["Profil görseli URL"]</label>
+                <input asp-for="ProfileImageUrl" type="url" class="cc-input" placeholder="@L["https://… (boş bırakılırsa baş harfler gösterilir)"]" autocomplete="off" />
+                <span asp-validation-for="ProfileImageUrl" class="cc-err"></span>
+            </div>
+
+            <label class="cc-switch" for="IsActive">
+                <span>
+                    <b>@L["Aktif hesap#2"]</b>
+                    <small>@L["Pasif müşteriler için yeni rezervasyon oluşturulamaz; geçmiş kayıtları korunur."]</small>
+                </span>
+                <input asp-for="IsActive" type="checkbox" role="switch" />
+            </label>
+        </div>
+
+        <div class="cc-foot">
+            <div class="cc-foot-actions">
+                <a class="cc-cancel" asp-action="AppUserList">@L["Vazgeç"]</a>
+                <button type="submit" class="btn btn-accent">
+                    <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round"><path d="M12 5v14M5 12h14" /></svg>
+                    @L["Müşteriyi Kaydet"]
+                </button>
+            </div>
+        </div>
+    </form>
+
+    <aside class="cc-preview" aria-label="@L["Önizleme"]">
+        <div>
+            <div class="cc-pv-label">@L["Önizleme"]</div>
+            <div class="card cu-card">
+                <span class="cu-avatar" id="pvAvatar"></span>
+                <div style="min-width:0">
+                    <b id="pvName">@L["Ad Soyad"]</b>
+                    <small id="pvEmail">@L["e-posta#2"]</small>
+                    <small id="pvMeta"></small>
+                    <span id="pvStatus"></span>
+                </div>
+            </div>
+        </div>
+    </aside>
+</div>
+
+<script>window.I18N = Object.assign(window.I18N || {}, @Json.Serialize(new[] { "Ad Soyad", "Aktif", "Pasif" }.ToDictionary(k => k, k => L[k].Value)));</script>
+<script>
+    var _t = window._t || (window._t = k => (window.I18N && window.I18N[k]) || k);
+    (function () {
+        var $ = function (id) { return document.getElementById(id); };
+        var first = $("FirstName"), last = $("LastName"), email = $("Email"), phone = $("PhoneNumber"),
+            country = $("Country"), img = $("ProfileImageUrl"), active = $("IsActive");
+
+
+        function render() {
+            var name = (first.value.trim() + " " + last.value.trim()).trim();
+            $("pvName").textContent = name || _t("Ad Soyad");
+            $("pvEmail").textContent = email.value.trim() || "e-posta";
+            $("pvMeta").textContent = [phone.value.trim(), country.value.trim()].filter(Boolean).join(" · ");
+            var url = img.value.trim();
+            var avatar = $("pvAvatar");
+            if (/^https?:\/\//i.test(url)) {
+                avatar.style.backgroundImage = "url('" + url.replace(/'/g, "%27") + "')";
+                avatar.textContent = "";
+            } else {
+                avatar.style.backgroundImage = "";
+                avatar.textContent = ((first.value.trim()[0] || "") + (last.value.trim()[0] || "")).toLocaleUpperCase("tr") || "?";
+            }
+            $("pvStatus").innerHTML = active.checked ? '<span class="badge b-ok">' + _t("Aktif") + '</span>' : '<span class="badge b-done">' + _t("Pasif") + '</span>';
+        }
+
+        document.getElementById("customerForm").addEventListener("input", render);
+        document.getElementById("customerForm").addEventListener("change", render);
+        render();
+    })();
+</script>
